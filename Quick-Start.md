@@ -6,7 +6,7 @@ PowerSchool, linking students to their accounts, and setting up daily practice a
 
 Follow it top to bottom. It should take about 15 minutes. You only do most of this once.
 
-> 📷 *Screenshot placeholder: the DobbsCore homepage at classicaltech.org.*
+![The DobbsCore homepage at classicaltech.org](images/quickstart-homepage.png)
 
 ---
 
@@ -44,7 +44,7 @@ short **Getting Started** checklist. The rest of this guide is the long version 
 Your session stays signed in on this browser until you click **Sign Out**, so you won't have to
 repeat this every day.
 
-> 📷 *Screenshot placeholder: the Teacher Portal "Getting Started" screen with its numbered steps.*
+![The Teacher Portal "Getting Started" checklist](images/quickstart-getting-started.png)
 
 ### Step 5. Enter your name
 
@@ -81,7 +81,7 @@ Download the extension from **[github.com/benjamindobbs/DobbsCore](https://githu
 4. Select the **unzipped `DobbsCore` folder** (the one that contains `manifest.json`).
 5. The extension appears in your list as **"DobbsCore Gradebook Sync."**
 
-> 📷 *Screenshot placeholder: chrome://extensions with Developer mode on and the DobbsCore card loaded.*
+![chrome://extensions with Developer mode on and the DobbsCore card loaded](images/quickstart-chrome-extensions.png)
 
 ### Step 3. Pin it
 
@@ -105,7 +105,7 @@ The extension needs a token so it can talk to the platform as you.
 > The token is tied to your sign-in. If you sign out of the portal and back in, copy the token again
 > and re-paste it. If grade syncs ever start failing with an authorization error, that's the fix.
 
-> 📷 *Screenshot placeholder: the extension popup with Server URL and Teacher Token filled in.*
+![The extension popup with Server URL and Teacher Token filled in](images/quickstart-extension-popup.png)
 
 ---
 
@@ -128,7 +128,7 @@ path and takes seconds. **Option B** builds a class by hand.
 
 Repeat for each section you teach.
 
-> 📷 *Screenshot placeholder: a PowerSchool section page with the "Import Roster to DobbsCore" button highlighted.*
+![A PowerSchool section page with the "Import Roster to DobbsCore" button](images/quickstart-import-roster.png)
 
 If a section's enrollment changes later in the year, you don't re-import — you use the **Re-sync
 Roster** button instead. See [Managing Classes & Rosters](Managing-Classes-and-Rosters#re-syncing-a-roster-mid-year).
@@ -171,7 +171,7 @@ at least once.
 > A student who never signs in stays unlinked and will always receive the No Submission grade,
 > regardless of any work they think they did (their work has nowhere to attach).
 
-> 📷 *Screenshot placeholder: a class roster showing the "Linked Account" column, some filled, some empty.*
+![A class roster showing the "Linked Account" column](images/quickstart-linked-accounts.png)
 
 ---
 
@@ -213,7 +213,7 @@ Just above Assignment Requirements:
 
 More detail: [Daily Practice & Assignments](Daily-Practice-and-Assignments).
 
-> 📷 *Screenshot placeholder: the Assignment Requirements card with activities checked and counts entered.*
+![The Assignment Requirements card with activities checked and counts entered](images/quickstart-assignment-requirements.png)
 
 ---
 
