@@ -1,0 +1,144 @@
+# Database Schema
+
+Single SQLite file (`DB_PATH`, default `data/scores.db`), opened with `node:sqlite`'s `DatabaseSync`.
+Canonical definition: **`server/db.js`** — the base schema is one `db.exec` block; later changes are
+guarded `ALTER TABLE` statements near the bottom, some followed by a one-time backfill gated on the
+`ALTER` succeeding.
+
+## Conventions
+
+- **`PRAGMA foreign_keys = OFF`.** Every `REFERENCES` below is documentation. Cascades are done in
+  the route layer. **Triggers still fire** — WBL uses them to enforce the Do Now cap and Exit Slip
+  immutability.
+- Epoch-ms integers (`Date.now()`) for timestamps; `TEXT` `YYYY-MM-DD` for calendar dates.
+- `student_id` is the district number in canonical form (`normalizeStudentId`). WBL tables store it
+  normalized; `class_students` stores the raw PowerSchool number.
+- IDs: `INTEGER PRIMARY KEY AUTOINCREMENT` unless noted.
+
+---
+
+## Core: accounts & practice scores
+
+| Table | Key columns | Notes |
+|---|---|---|
+| **users** | `user_key` PK, `email`, `first_seen` | one row per signed-in app account (student or teacher). |
+| **sessions** | `token` PK, `user_key`, `created_at`, `last_seen` | student session tokens. |
+| **teacher_sessions** | `token` PK, `user_key`, `created_at`, `last_seen` | teacher session tokens (the "Copy Token" value). |
+| **kenken_scores** | `user_key`, `score` REAL, `size`, **`class_id`** (nullable), `submitted_at` | one row per completed puzzle. `class_id` = the class the student attributed it to; `NULL` = "not for a class"/legacy. |
+| **sat_scores** | `user_key`, `correct` 0/1, `domain_idx` 0–3, `skill`, `difficulty`, `assessment` (`sat`/`psat-nmsqt`/`psat89`/`unknown`), **`class_id`**, `submitted_at` | one row per answered SAT-English question. |
+| **sat_math_scores** | same shape as `sat_scores` | one row per answered SAT-Math question. |
+| **question_reports** | `question_id`, `subject` (`math`/`english`), `user_key`, `reported_at`, `UNIQUE(question_id,user_key)` | 2+ distinct reporters ⇒ question suspended. |
+| **suppressed_questions** | `(question_id, subject)` PK, `suppressed_at` | teacher-driven permanent removal from the pool. |
+
+`class_id` on the three score tables was added by migration; a one-time backfill attributed existing
+rows for students in exactly one class.
+
+---
+
+## Classes, rosters, settings
+
+| Table | Key columns | Notes |
+|---|---|---|
+| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`kenken-math`/`all`/`either`), `required_kenken_count`, `required_sat_count`, `required_sat_math_count` | per-class daily-practice config. The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). |
+| **class_students** | `id`, `class_id`, `student_id` (raw), `student_name`, `user_key` (link to `users`, nullable), `ps_dcid`, `enrolled_on`, `exited_on`, `exit_reason`, `UNIQUE(class_id, student_id)` | one roster row. `exited_on IS NULL` = active. Dates drive grade proration. |
+| **teacher_profile** | `teacher_key` PK, `name` | display name. |
+| **gradebook_settings** | `teacher_key` PK, `assignment_max_score`, `completion_score_pct`, `no_submission_score_pct`, `wbl_credential_max_score`, `wbl_holistic_max_score`, `wbl_transfer_max_score`, `mc_*` (legacy) | teacher-wide. WBL max-points fields default 50/20/10. |
+| **assignment_settings** | `teacher_key` PK, `required_*` | **legacy** — superseded by per-class columns on `classes`; still written by an old form path but not read by grading. |
+
+---
+
+## Legacy (renamed, inert)
+
+`legacy_microcredentials`, `legacy_mc_checkpoints`, `legacy_mc_class_assignments`,
+`legacy_mc_checkpoint_sync`, `legacy_mc_completions`, `legacy_mc_subtasks`,
+`legacy_mc_subtask_completions`, `legacy_daily_rubric` — the retired micro-credential / Daily Rubric
+system, renamed rather than dropped so the data survives as an audit trail. Nothing reads them at
+runtime; WBL supersedes them.
+
+---
+
+## Work-Based Learning
+
+### Program, catalog, config
+
+| Table | Purpose |
+|---|---|
+| **wbl_programs** | The WBL environment. Ownership (`teacher_key`) lives here only. `qc_max_weeks_unchecked`, `shareable`, `archived_at`. |
+| **wbl_class_programs** | `(class_id, program_id)` — many-to-many link of gradebook classes to programs. |
+| **wbl_program_imports** | Records a catalog copied from another program (`snapshot`/`tracked` mode) for drift detection. |
+| **wbl_credentials** | `name`, `min_holistic_tier` (output bar for a demonstration to count), `order_idx`, `source_credential_id`. |
+| **wbl_skills** | Skill **lineage** — stable identity, carries no definition. `slug` unique per program. |
+| **wbl_skill_versions** | The definition. `status` `draft`/`published`/`retired`, `is_current` (partial unique index), `version_no`. Published versions are immutable. |
+| **wbl_skill_criteria** | The mastery checklist, owned by a **version**. |
+| **wbl_credential_skills** | `(credential_id, skill_id)` + `required_demonstrations` — requirements reference the **lineage**, so v1 evidence still counts after v2. |
+| **wbl_qc_criteria** | Per-program QC Spot Check criteria. |
+| **wbl_soft_skills** | Fixed vocabulary: 3 `dispositional` + 2 `transfer`, by `code`. |
+| **wbl_holistic_tiers** | Fixed vocabulary: `not_shippable`/`rework`/`meets`/`exceeds` + `rank`. |
+| **wbl_holistic_tier_points** | `(program_id, tier)` → `points_pct`. Seeded 0/50/85/100, editable per program. |
+| **wbl_skill_openings** | `(skill_id, soft_skill_code)` — Phase-1 dispositional scaffolding (which units have natural openings). |
+
+### Enrollment & phase
+
+| Table | Purpose |
+|---|---|
+| **wbl_program_enrollments** | `(program_id, student_id)` + `pathway_year`, `enrolled_on`, `exited_on`. Enrollment as a first-class fact, not inferred from class rosters. |
+| **wbl_phase2_prereqs** | `(program_id, credential_id)` — credentials that gate Phase 2. |
+| **wbl_student_phase** | `(program_id, student_id)` + `computed_phase`, `override_phase`. Effective phase = `COALESCE(override_phase, computed_phase)`. |
+
+### Work Events & assessment
+
+| Table | Purpose |
+|---|---|
+| **wbl_work_events** | The shared job. `status` `active`/`complete`/`cancelled`, `opened_on`/`closed_on`. No `class_id` — participants carry their own. |
+| **wbl_work_event_skills** | `(work_event_id, skill_id)` — advisory "planned skills," not a gate. |
+| **wbl_work_event_participants** | One row per student on a job. `class_id`, `phase_at_start`, `joined_on`/`left_on`. Every assessment points here. |
+| **wbl_skill_assessments** | Lens 1 (hard skills). `skill_version_id` **pinned** at assessment time. `result` `not_demonstrated`/`developing`/`mastered`. `UNIQUE(participant_id, skill_id)`. |
+| **wbl_skill_criterion_results** | `(assessment_id, criterion_id)` → `met`. |
+| **wbl_skill_checks** | Direct skill credit outside any Work Event (roster-wide standing competencies). Counts as one demonstration. |
+| **wbl_qc_checks** | Lens 2a. `UNIQUE(program_id, student_id, iso_week)` **is** the weekly cap. |
+| **wbl_qc_check_results** | `(check_id, criterion_id)` → `pass`/`fail`/`na`. |
+| **wbl_holistic_calls** | Lens 2b — the verdict. `tier`, `rationale`. `UNIQUE(participant_id)`. |
+
+### Soft skills
+
+| Table | Purpose |
+|---|---|
+| **wbl_do_nows** | Session-entry pick. `UNIQUE(program_id, student_id, date)` — one per day (trigger-enforced cap). |
+| **wbl_do_now_skills** | `(do_now_id, soft_skill_code)` — the 1–2 dispositional picks. |
+| **wbl_exit_slips** | Session-departure reflection. **Immutable** (no `updated_at`; a trigger blocks `UPDATE`). `UNIQUE(do_now_id, soft_skill_code)`. |
+| **wbl_exit_slip_verifications** | Append-only confidence gradient. `confidence` `instructor_verified`/`instructor_witnessed`, plus **`rating`** 0–4 (added by migration — feeds the Habits of Work score). No row = student-claimed. |
+| **wbl_exit_slip_voids** | `UNIQUE(exit_slip_id)` — junk escape hatch; the slip is never mutated. |
+| **wbl_dispositional_feedback** | Feedback delivered **forward** via the next Do Now (`delivered_do_now_id`). |
+| **wbl_transfer_claims** | Lens 3b. `kind` `application`/`extension`, `cited_*` (may cross programs), `verdict`, `score`. `UNIQUE(participant_id, kind)`. |
+| **wbl_called_outs** | `(program_id, student_id, date)` — voids a `UNV` attendance code for the Holistic attendance blend. |
+
+### Awards & evidence
+
+| Table | Purpose |
+|---|---|
+| **wbl_credential_awards** | `UNIQUE(credential_id, student_id)` — keyed to student-within-program, not class, so awards survive section/year changes. `source` `auto`/`manual`/`migrated`, `revoked_at`. |
+| **wbl_award_evidence**, **wbl_award_skill_check_evidence** | The demonstration trail behind an award. |
+
+### Attendance & PowerSchool sync
+
+| Table | Purpose |
+|---|---|
+| **wbl_attendance** | `(class_id, student_id, date)` + `code`. Imported from PowerSchool by the extension. Also the **meeting-day calendar** for grade proration — a `DISTINCT date` query is the list of days the section met. |
+| **wbl_credential_sync** | `(credential_id, class_id)` → `ps_assignment_id`, `ps_assignmentsection_id`, **`state`** (`not_started`/`in_progress`/`due`). Old `sync_enabled` column kept but unread. |
+| **wbl_credential_skill_sync** | `(credential_id, skill_id, class_id)` → same shape + `state`. |
+| **wbl_work_event_sync** | `(work_event_id, class_id)` → PS assignment IDs. |
+| **wbl_transfer_sync** | `(class_id, kind)` → PS assignment IDs. **Legacy** — superseded by `wbl_habits_sync`. |
+| **wbl_habits_sync** | `(soft_skill_code, class_id)` → PS assignment IDs. Covers all 5 soft skills; a migration copied existing transfer rows in. |
+
+---
+
+## IT Help Desk
+
+Independent of the education apps; served on the `it.` subdomain.
+
+| Table | Purpose |
+|---|---|
+| **it_students** / **it_staff** | People directories (`student_id` / `staff_number` PK). |
+| **it_assets** | Devices. `serial_number` unique, `assigned_type` (`student`/`staff`/`cart`), `device_status`, `repair_status`. |
+| **it_tickets** | Help-desk tickets. `category`, `priority`, `status`, `linked_asset_id`. |
+| **it_ticket_events** | Append-only per-ticket audit log (`created`/`status_change`/`note`). |
