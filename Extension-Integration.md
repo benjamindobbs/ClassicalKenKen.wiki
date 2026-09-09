@@ -48,7 +48,8 @@ Endpoints used: `GET /api/teacher/classes`, `GET /api/teacher/gradebook-settings
 `PATCH /api/teacher/classes/:id` (domains/assessment write-back), `POST /api/teacher/classes/import-roster`,
 `POST /api/teacher/classes/:id/sync-roster`, `GET /api/teacher/grades`,
 `GET /api/wbl/sync/progress`, `GET /api/wbl/sync/habits`, `POST /api/wbl/sync/ids`,
-`POST /api/wbl/classes/:classId/attendance/import`.
+`POST /api/wbl/classes/:classId/attendance/import`,
+`GET /api/how/sync` and `POST /api/how/sync/ids` (non-WBL Habits of Work).
 
 ## Talking to PowerSchool
 
@@ -151,6 +152,23 @@ After a WBL sync, the extension posts the PowerSchool assignment IDs it created/
 These are stored on `wbl_credential_sync` / `wbl_credential_skill_sync` / `wbl_work_event_sync` /
 `wbl_habits_sync` (upsert that preserves the `state` column) so the next sync updates the same
 assignments instead of creating duplicates.
+
+### Non-WBL Habits of Work
+
+For a registered section **not** linked to a WBL program, the extension shows a **Sync Habits of
+Work** button instead of **Sync Work-Based Learning**. `doHowSync`:
+
+1. `GET /api/how/sync?class_id=&week=` → per-category `weekly` + `standing` aggregates
+   (`{ category, name, weekly:{ …, scores:[{student_id, score}] }, standing:{…} }`).
+2. For each of the 6 (category × `{weekly, standing}`): reuse the stored `ps_assignment_id` if it
+   still resolves, else `POST /ws/xte/section/assignment` with **`iscountedinfinalgrade: false`**.
+   Names: `HoW <Category> — Weekly` / `HoW <Category> — Standing`.
+3. `PUT /ws/xte/score` with `round2(score / 100 * maxPoints)` per student (rows with no score
+   omitted → blank).
+4. `POST /api/how/sync/ids` with `{ class_id, assignments:[{ category, kind, ps_assignment_id, ps_assignmentsection_id }] }`,
+   stored on `how_sync` (upsert on `(class_id, category, kind)`).
+
+The payload shape is identical whether the class runs its Do Now daily or weekly.
 
 ## Student matching
 

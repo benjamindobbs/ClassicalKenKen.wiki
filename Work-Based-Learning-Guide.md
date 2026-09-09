@@ -136,6 +136,10 @@ any credential requiring that skill.
 
 ### Do Now / Exit Slip (dispositional soft skills)
 
+> This is the **WBL** Do Now / Exit Slip, built on Persistence / Commitment to Excellence / Academic
+> Curiosity. Classes **not** linked to a WBL program get a separate, parallel version on the
+> Gravitas / Dignitas / Pietas framework — see [Habits of Work](Habits-of-Work).
+
 Students do these themselves on their **My Progress** page:
 
 - **Do Now** at session start: pick **one (max two)** of Persistence / Commitment to Excellence /

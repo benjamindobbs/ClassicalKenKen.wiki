@@ -39,7 +39,7 @@ rows for students in exactly one class.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`kenken-math`/`all`/`either`), `required_kenken_count`, `required_sat_count`, `required_sat_math_count` | per-class daily-practice config. The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). |
+| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`kenken-math`/`all`/`either`), `required_kenken_count`, `required_sat_count`, `required_sat_math_count`, `how_cadence` (`daily`/`weekly`), `how_weekly_log` (0/1) | per-class daily-practice config. The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). `how_*` drive the non-WBL [Habits of Work](Habits-of-Work) cadence. |
 | **class_students** | `id`, `class_id`, `student_id` (raw), `student_name`, `user_key` (link to `users`, nullable), `ps_dcid`, `enrolled_on`, `exited_on`, `exit_reason`, `UNIQUE(class_id, student_id)` | one roster row. `exited_on IS NULL` = active. Dates drive grade proration. |
 | **teacher_profile** | `teacher_key` PK, `name` | display name. |
 | **gradebook_settings** | `teacher_key` PK, `assignment_max_score`, `completion_score_pct`, `no_submission_score_pct`, `wbl_credential_max_score`, `wbl_holistic_max_score`, `wbl_transfer_max_score`, `mc_*` (legacy) | teacher-wide. WBL max-points fields default 50/20/10. |
@@ -129,6 +129,34 @@ runtime; WBL supersedes them.
 | **wbl_work_event_sync** | `(work_event_id, class_id)` → PS assignment IDs. |
 | **wbl_transfer_sync** | `(class_id, kind)` → PS assignment IDs. **Legacy** — superseded by `wbl_habits_sync`. |
 | **wbl_habits_sync** | `(soft_skill_code, class_id)` → PS assignment IDs. Covers all 5 soft skills; a migration copied existing transfer rows in. |
+
+---
+
+## Habits of Work (non-WBL classes)
+
+A parallel, `class_id`-scoped Do Now / Exit Slip flow for classes **not** linked to a WBL program.
+Deliberately reuses none of the `wbl_*` tables. Catalogue (`gravitas` / `dignitas` / `pietas` +
+bullets) is hard-coded in `server/how/catalog.js`, not a table. Additive; no backfill. Full
+mechanics: [Habits of Work Internals](Habits-of-Work-Internals).
+
+Two columns on **classes**: `how_cadence` (`'daily'` default / `'weekly'`) and `how_weekly_log`
+(`0`/`1`, only meaningful when `how_cadence = 'weekly'`). Together they give three modes: `daily`,
+`weekly`, `weekly_log`.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| **how_do_nows** | `id`, `class_id`, `student_id`, `date`, `cadence`, `submitted_at`, `UNIQUE(class_id, student_id, date)` | One per student per class per **period** — `date` is the calendar day (daily) or that ISO week's Monday (weekly). `cadence` snapshots the class mode at creation. |
+| **how_do_now_skills** | `(do_now_id, category)` PK, `sub_bullet` | The chosen focus bullet(s): one row (daily) or three, one per category (weekly). |
+| **how_exit_slips** | `id`, `do_now_id` `UNIQUE`, `class_id`, `student_id`, `date`, `submitted_at` | One per Do Now. **Immutable** — `trg_how_exit_slip_no_update` blocks `UPDATE`. |
+| **how_exit_slip_skills** | `(exit_slip_id, category)` PK, `goal_rating` 1–4, `evidence`, `improve` | Student's own per-category reflection. `evidence = ''` in `weekly_log`. Immutable (trigger). |
+| **how_exit_slip_ratings** | `(exit_slip_id, category)` PK, `rating` 1–4, `rated_by`, `note`, `rated_at` | Teacher's per-category verdict. **Editable** — upsert. Feeds the PS sync. No Verified/Witnessed gradient. |
+| **how_exit_slip_voids** | `exit_slip_id` PK, `reason`, `voided_by`, `voided_at` | Voids the **whole** slip; the slip is never mutated. `DELETE` = undo. |
+| **how_evidence_entries** | `id`, `do_now_id`, `category`, `date`, `note`, `created_at` | `weekly_log` only. Append-only (`trg_how_evidence_no_update`). `date` clamped to the Do Now's Mon–Sun week. |
+| **how_sync** | `(class_id, category, kind)` PK, `ps_assignment_id`, `ps_assignmentsection_id` | `kind` ∈ `weekly` / `standing`. PS assignment IDs the extension reports back — the server never talks to PowerSchool. Mirrors `wbl_habits_sync`. |
+
+`server/db.js` carries a one-time guard: if a dev DB still has the pre-release flat `how_*` shape
+(a `category` column on `how_do_nows`), it drops and rebuilds the `how_*` tables. Nothing shipped on
+the old shape.
 
 ---
 

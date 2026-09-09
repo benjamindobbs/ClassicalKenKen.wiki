@@ -258,3 +258,22 @@ partial fraction:
 
 Details and formulas: [Work-Based Learning Guide](Work-Based-Learning-Guide) and
 [Grading Algorithms](Grading-Algorithms#work-based-learning).
+
+---
+
+## Habits of Work (non-WBL classes)
+
+Classes **not** in a WBL program get a separate [Habits of Work](Habits-of-Work) Do Now / Exit Slip
+flow. Its grades are their own PowerSchool assignments, pushed from the extension's **Sync Habits of
+Work** button, and **never count toward the traditional final grade**.
+
+| Item | Score |
+|---|---|
+| **`HoW <Category> — Weekly`** (Gravitas / Dignitas / Pietas) | The mean of your 1–4 ratings for that category's exit slips in the chosen ISO week, put on a 0–100 scale (`rating × 25`) and scaled to the assignment's max points. |
+| **`HoW <Category> — Standing`** | The mean of that student's last up to three weekly category scores, up to and including the chosen week. |
+
+Voided and unrated exit slips are ignored. There is **no zero-fill for absences** — non-WBL classes
+pull no attendance. A student with nothing rated in range is left **blank**. Six assignments total
+(3 categories × weekly + standing); re-running for the same week updates them in place.
+
+Formula: [Grading Algorithms](Grading-Algorithms#habits-of-work-non-wbl-classes).

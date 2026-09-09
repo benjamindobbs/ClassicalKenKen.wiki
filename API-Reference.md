@@ -128,6 +128,34 @@ with lazy auto-promotion of `not_started` rows,
 `POST /sync/ids` — store PS assignment IDs after a sync (`{ class_id, skills?, credentials?, work_events?, habits? }`),
 `POST /classes/:classId/attendance/import` — `{ rows:[{student_id, date, code}] }` from the extension.
 
+## `/api/how`
+
+The non-WBL **Habits of Work** Do Now / Exit Slip flow (`server/routes/how.js`). Teacher routes gate
+on `requireTeacher` and resolve ownership through `ownedNonWblClass()` — the teacher owns the class
+**and** it has no `wbl_class_programs` row (else `409 class_is_wbl`). Student `/me/*` routes gate on
+`requireAuth`. Details and the sync math: [Habits of Work Internals](Habits-of-Work-Internals).
+
+**Catalogue** — `GET /catalog` (the hard-coded Gravitas / Dignitas / Pietas framework; either role).
+
+**Student (`requireAuth`)** — `GET /me/classes` (non-WBL classes + each one's cadence),
+`GET /me/day?class_id=&date=` (this period's Do Now / Exit Slip / evidence log),
+`POST /me/do-now` (`{ class_id, date?, skills:[{category, sub_bullet}] }` — 1 category daily, 3
+weekly; flat 1-category body accepted; `409 already_started`),
+`POST /me/evidence` (`weekly_log` only — `{ do_now_id, category, note, date? }`, append-only,
+`409 week_closed`),
+`POST /me/exit-slip` (`{ do_now_id, skills:[{category, goal_rating, evidence, improve}] }` — one per
+picked category; `evidence` optional in `weekly_log`; `409 already_submitted`),
+`GET /me/history?class_id=`.
+
+**Teacher (`requireTeacher`)** — `PATCH /classes/:classId/cadence` (`{ cadence, weekly_log? }`),
+`GET /classes/:classId/exit-slips?status=&q=&week=` (`status=pending` = not voided & not fully
+rated; `weekly_log` non-pending views also list open weeks as `{ id:null, in_progress:true }`),
+`POST /exit-slips/:id/rate` (`{ category, rating }` or `{ ratings:[{category, rating, note?}] }` —
+1–4, upsert),
+`POST /exit-slips/:id/void` (`{ reason }`), `DELETE /exit-slips/:id/void` (undo),
+`GET /sync?class_id=&week=` — per-category weekly + standing aggregates for the extension,
+`POST /sync/ids` — `{ class_id, assignments:[{category, kind, ps_assignment_id, ps_assignmentsection_id}] }`.
+
 ## `/api/it`
 
 The IT Help Desk tool, served on the `it.` subdomain. Gates: `requireItStaff`, `requireItAdmin`.

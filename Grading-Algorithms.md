@@ -180,6 +180,9 @@ counts as one demonstration. A skill is **satisfied** when its demonstrations �
 
 ### Habits of Work — dispositional (`dispositionalScore`)
 
+> This is the **WBL** dispositional score. The standalone non-WBL flow is a different calculation —
+> see [Habits of Work (non-WBL classes)](#habits-of-work-non-wbl-classes) at the bottom of this page.
+
 For `(program, class, student, softSkillCode, from, to)` — `from`/`to` are the PS marking-period
 dates, clamped to the student's enrollment span:
 
@@ -212,3 +215,41 @@ Phase-1 students on that assignment are left blank.
 Auto-promotion: `GET /api/wbl/sync/progress` lazily flips any `not_started` credential/skill row to
 `in_progress` when `hasSkillEvidence` finds any `mastered` assessment or `wbl_skill_check` for a
 roster student.
+
+---
+
+## Habits of Work (non-WBL classes)
+
+The standalone Do Now / Exit Slip flow for classes **not** in a WBL program
+(`server/routes/how.js`, `GET /api/how/sync`). Unrelated to the WBL dispositional score above —
+no attendance, no phase, no marking-period window; just the teacher's per-category ratings.
+Teacher-facing: [Habits of Work](Habits-of-Work). Internals: [Habits of Work Internals](Habits-of-Work-Internals).
+
+Inputs: a `class_id` and a `week` (any date inside the target ISO week; defaults to today).
+`wkStart = weekStart(week)` (that week's Monday), `wkEnd = wkStart + 6`.
+
+1. Pull every teacher rating (`how_exit_slip_ratings.rating`, 1–4) on a **non-voided** exit slip in
+   the class dated `≤ wkEnd`. The category comes from the **rating row**, so a weekly slip feeds all
+   three category buckets and a daily slip feeds one.
+2. Bucket by `(category, normalizedStudent)` → `weekStart → { sum, n }`. Students no longer on the
+   roster are dropped; ratings from weeks after `wkStart` are ignored.
+3. Per category, per rostered student:
+
+```
+RATING_TO_PCT = 25                              # same rating × 25 mapping as WBL dispositional
+
+weeklyScore   = round2( thisWeek.sum / thisWeek.n * 25 )        # only if the student has a bucket for wkStart
+
+recentWeeks   = last ≤3 week keys ≤ wkStart that have data
+standingScore = round2( mean( for each w in recentWeeks: w.sum / w.n * 25 ) )
+```
+
+- Voided and unrated slips never count. **No zero-fill** for absences — non-WBL classes pull no
+  attendance.
+- A student with no bucket for a category is simply **absent from that category's `scores` array** →
+  no PowerSchool score row (blank).
+- The extension scales each `score` (0–100) to the assignment's max points and writes it to a PS
+  assignment flagged `iscountedinfinalgrade: false`. Six assignments per class: 3 categories ×
+  `{ weekly, standing }`.
+- Cadence-agnostic: a `daily`, `weekly`, or `weekly_log` class all produce the identical payload
+  shape. Daily evidence-log entries are never part of the score.

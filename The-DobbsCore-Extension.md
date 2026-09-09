@@ -7,6 +7,7 @@ it you can:
 - Create PowerSchool assignments and fill in every student's score from their DobbsCore activity.
 - Re-score an existing PowerSchool assignment.
 - Sync Work-Based Learning grades (skills, credentials, work events, Habits of Work).
+- Sync non-WBL **Habits of Work** grades (the Gravitas / Dignitas / Pietas Do Now / Exit Slip flow).
 - Pull PowerSchool attendance into DobbsCore for meeting-day-aware grading and the Work Event blend.
 
 It works entirely in **your** browser using **your** PowerSchool login — no district API access,
@@ -149,6 +150,27 @@ skills) has a **Not Started / In Progress / Due** selector:
 
 New items start **Not Started** and **auto-promote to In Progress** the first time any student shows
 evidence toward them. Selections save immediately and are per class.
+
+### Sync Habits of Work (non-WBL classes)
+
+**Where:** a PowerSchool section page, once registered, when the class is **not** linked to a WBL
+program. It takes the place of **Sync Work-Based Learning** for those classes.
+
+This pushes the standalone [Habits of Work](Habits-of-Work) Do Now / Exit Slip grades.
+
+1. Click it. Pick a **week** (any date inside it), a **due date**, and **max points**.
+2. Click **Sync Habits of Work**.
+
+It creates or updates **six assignments**, all **not counted in the final grade** — for each of the
+three categories (Gravitas / Dignitas / Pietas):
+
+| Assignment | Score |
+|---|---|
+| **`HoW <Category> — Weekly`** | that ISO week's average of your 1–4 ratings for the category, on a 0–100 scale, scaled to max points |
+| **`HoW <Category> — Standing`** | the mean of the student's last up to 3 weekly category averages, up to the picked week |
+
+Voided and unrated exit slips don't count; there's no zero-fill for absences. A student with no
+ratings in range is left blank. Re-running for the same week updates the same six assignments.
 
 ### Sync Attendance from PS
 

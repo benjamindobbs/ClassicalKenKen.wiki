@@ -5,6 +5,7 @@
 - [Managing Classes & Rosters](Managing-Classes-and-Rosters)
 - [Daily Practice & Assignments](Daily-Practice-and-Assignments)
 - [How Grading Works](How-Grading-Works)
+- [Habits of Work](Habits-of-Work)
 - [Work-Based Learning Guide](Work-Based-Learning-Guide)
 - [Importing Micro-Credentials](Importing-Micro-Credentials)
 - [The DobbsCore Extension](The-DobbsCore-Extension)
@@ -18,3 +19,4 @@
 - [Extension Integration](Extension-Integration)
 - [Deployment & Auth](Deployment-and-Auth)
 - [Work-Based Learning Internals](Work-Based-Learning-Internals)
+- [Habits of Work Internals](Habits-of-Work-Internals)

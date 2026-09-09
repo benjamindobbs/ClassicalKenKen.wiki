@@ -64,6 +64,18 @@ Trigonometry.
 
 ---
 
+## Habits of Work
+
+Directly beneath **Assignment Requirements** on the class page is a **Habits of Work** panel — a
+Do Now / Exit Slip behaviour-reflection flow that appears **automatically for any class not linked
+to a Work-Based Learning program**. Here you set its cadence (daily or weekly) and rate students'
+exit slips 1–4; those ratings sync to PowerSchool as habit grades that don't count toward the final
+grade.
+
+Full walkthrough: **[Habits of Work](Habits-of-Work)**.
+
+---
+
 ## How the practice adapts to each student
 
 The student asks the server what to serve next; the server replies with a domain, skill, and
