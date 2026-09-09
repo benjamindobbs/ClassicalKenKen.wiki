@@ -107,7 +107,8 @@ These are program-level settings (in the Catalog / program area):
 description, and open/close dates. Add **participants** from the roster — a Work Event is a shared job
 with one row per student on it, so team jobs and multi-week jobs both work.
 
-The sub-tab also shows **students with no job** for a chosen date, so nobody falls through the cracks.
+The sub-tab also shows **students with no job** for a chosen date, grouped by class period, so nobody
+falls through the cracks.
 
 ### Assessing one participant
 
