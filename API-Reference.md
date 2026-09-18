@@ -105,7 +105,8 @@ routes (`/me/*`) gate on `requireAuth`. Grouped as in `server/routes/wbl.js`:
 `PUT /programs/:id/phase2-prereqs`, `GET/PUT /programs/:id/tier-points`.
 
 **4. Work events & skill checks** — `GET/POST /programs/:id/work-events`,
-`GET/PATCH /work-events/:id`, `POST /work-events/:id/participants` (`{ student_ids:[…] }`),
+`GET/PATCH/DELETE /work-events/:id` (delete only when empty — `409` if it has participants or exit slips),
+`POST /work-events/:id/participants` (`{ student_ids:[…] }`),
 `DELETE /work-events/:id/participants/:pid`, `GET /programs/:id/skill-checks`,
 `PUT/DELETE /programs/:id/skill-checks/:studentId/:skillId`.
 

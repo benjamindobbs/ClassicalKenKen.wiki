@@ -107,6 +107,10 @@ These are program-level settings (in the Catalog / program area):
 description, and open/close dates. Add **participants** from the roster — a Work Event is a shared job
 with one row per student on it, so team jobs and multi-week jobs both work.
 
+Made one by mistake? An **empty** Work Event (no participants) has a **Delete** button in the list and a
+**Delete Event** button on its detail view. Once anyone has been added it can't be deleted — remove the
+participants first (which itself is only allowed while they have no assessments).
+
 The sub-tab also shows **students with no job** for a chosen date, grouped by class period, so nobody
 falls through the cracks.
 
