@@ -37,7 +37,7 @@ Each roster entry has:
 |---|---|
 | **Student ID** | The district-assigned student number. This is the join key to everything — the app account, PowerSchool, WBL records. Leading zeros are ignored (`0012345` = `12345`). |
 | **Name** | Display name. Safe to edit; re-syncs overwrite it with the PowerSchool name. |
-| **Enrolled** | The date the student joined this section (see [enrollment dates](#enrollment-dates-and-proration)). Blank means "was here before we started tracking dates" = counts for the whole of any grading window. |
+| **Enrolled** | The date the student joined this section (see [enrollment dates](How-Grading-Works#enrollment-dates)). Blank means "was here before we started tracking dates" = counts for the whole of any grading window. |
 | **Status** | Active or Withdrawn. |
 | **Linked Account** | The signed-in app account this row is matched to, if any. |
 
@@ -82,25 +82,25 @@ The same reconcile exists for **WBL program rosters** — see
 
 ---
 
-## Enrollment dates and proration
+## Enrollment dates
 
-The **Enrolled** date (and, for withdrawn students, the exit date) controls how much of a grading
-window a student is held responsible for.
+The **Enrolled** date (and, for withdrawn students, the exit date) controls which days of a grading
+window a student is held responsible for. Grades are computed **one day at a time** (see [How Grading
+Works](How-Grading-Works)), and a student is only graded on the days inside their own enrolled span.
 
-- A student who joined **partway through** an assignment's date range has their required count
-  **prorated** down to the fraction of the window they were actually enrolled. A student who joined
-  for the last third of a two-week assignment is expected to have done roughly a third of the work,
-  not all of it.
+- A student who joined **partway through** an assignment's date range is simply never graded on the
+  days before they enrolled — there's no separate reduced requirement to work out, each day already
+  carries its own per-day requirement.
 - A student whose enrollment **doesn't overlap the window at all** is **exempt** — left unscored
   rather than given a zero.
-- A **blank** Enrolled date means "here the whole time" — no proration.
+- A **blank** Enrolled date means "here the whole time."
 
 You can set or clear these dates by hand from the roster table (each is a date field; clearing the
 exit date is how you manually reactivate a withdrawn student). Re-sync Roster sets them for you from
 PowerSchool.
 
-Exactly how proration is calculated — including the school-days-vs-calendar-days distinction — is in
-**[How Grading Works](How-Grading-Works)**.
+Exactly how the graded day set is built — including the school-days-vs-calendar-days distinction and
+attendance-based absence exemption — is in **[How Grading Works](How-Grading-Works)**.
 
 ---
 
@@ -129,5 +129,5 @@ Exactly how proration is calculated — including the school-days-vs-calendar-da
 ## Related
 
 - [Daily Practice & Assignments](Daily-Practice-and-Assignments) — per-class activity requirements and SAT settings.
-- [How Grading Works](How-Grading-Works) — proration, absences, meeting days, worked examples.
+- [How Grading Works](How-Grading-Works) — per-day averaging, absence exemption, meeting days, worked examples.
 - [The DobbsCore Extension](The-DobbsCore-Extension) — Import Roster, Re-sync Roster, grade push, attendance.

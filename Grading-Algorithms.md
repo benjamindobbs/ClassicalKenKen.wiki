@@ -49,7 +49,11 @@ rank  = level + clamp( (avg - start) / (end - start), 0, 1 )
 
 ## Daily-practice grade (`GET /api/teacher/grades`)
 
-`server/routes/teacher.js`. Inputs: `class_id`, `start`, `end`.
+`server/routes/teacher.js`. Inputs: `class_id`, `start`, `end`. Graded **one day at a
+time**, then averaged — `required_kenken_count`/`required_sat_count`/
+`required_sat_math_count` are per-day counts (same ones `/daily-progress` checks against
+"today"), so a multi-day window is a day-by-day audit, not a single lump-sum ratio over
+the whole range.
 
 ### Per class
 
@@ -61,14 +65,13 @@ COMPLETION = round(MAX * settings.completion_score_pct / 100)
 
 meetDates  = SELECT DISTINCT date FROM wbl_attendance
              WHERE class_id = ? AND date BETWEEN start AND end
-windowDays = meetDates.length  ||  dayCount(start, end)
 ```
 
-`dayCount(a,b) = round((Date.parse(b+'T00:00:00') - Date.parse(a+'T00:00:00')) / 86400000) + 1`
-— inclusive.
-
-If any attendance has been pulled for the class, `windowDays` is **meeting days**; otherwise it's
-**calendar days**.
+If attendance has been pulled for the class, `meetDates` is the real meeting-day
+calendar (and also the source of per-student attendance codes — see
+[Absences](#absences) below). A student whose own slice of `meetDates` is empty (no
+attendance pulled at all, or a narrow enrolled slice with no rows in it) falls back to
+every calendar day in their own enrolled window instead.
 
 ### Per student
 
@@ -77,23 +80,24 @@ effStart = max(start, enrolled_on || start)
 effEnd   = min(end,   exited_on   || end)
 if effStart > effEnd:  → { grade: null, exempt: true }   # no score row emitted
 
-enrolledMeetDays = count of meetDates within [effStart, effEnd]
-enrolledDays = meetDates.length
-             ? (enrolledMeetDays || dayCount(effStart, effEnd))   # calendar fallback for a narrow slice
-             : dayCount(effStart, effEnd)
-
-prorate(r) = enrolledDays < windowDays
-           ? max(1, round(r * enrolledDays / windowDays))
-           : r
-
 if !user_key:  → { grade: NOSUB, unlinked: true }        # not linked to an app account
 
-sMs = effStart 00:00:00 (local) ; eMs = effEnd 23:59:59 (local)
+studentDates = meetDates ∩ [effStart, effEnd]
+             , or every calendar day in [effStart, effEnd] if that intersection is empty
 
-threshold    = AVG(score) over ALL of the student's kenken_scores      # all-time, all classes
-kenkenCount  = COUNT kenken_scores  WHERE user_key AND submitted_at∈[sMs,eMs] AND score >= threshold AND class_id = :class_id
-satCount     = COUNT sat_scores     WHERE user_key AND submitted_at∈[sMs,eMs]                        AND class_id = :class_id
-satMathCount = COUNT sat_math_scores WHERE user_key AND submitted_at∈[sMs,eMs]                        AND class_id = :class_id
+exemptDates  = excusedAbsenceDates(class, student, effStart, effEnd)   # see Absences below
+countedDates = studentDates − exemptDates
+if countedDates is empty:  → { grade: null, exempt: true }   # every day in range was excused
+```
+
+For each `date` in `countedDates`, bucketed by day (UTC midnight — same boundary
+`/daily-progress` uses for "today"):
+
+```
+threshold = AVG(score) over ALL of the student's kenken_scores      # all-time, all classes
+k(date)   = COUNT kenken_scores    WHERE user_key AND that day AND score >= threshold AND class_id = :class_id
+s(date)   = COUNT sat_scores       WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
+m(date)   = COUNT sat_math_scores  WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
 ```
 
 > **Note:** the `class_id = :class_id` clause means only submissions the student attributed to this
@@ -101,38 +105,57 @@ satMathCount = COUNT sat_math_scores WHERE user_key AND submitted_at∈[sMs,eMs]
 
 ```
 ra = classes.required_activity
-kenken      → baseRequired = required_kenken_count           ; actual = kenkenCount
-sat         → baseRequired = required_sat_count              ; actual = satCount
-sat-math    → baseRequired = required_sat_math_count         ; actual = satMathCount
-both        → baseRequired = req_kenken + req_sat            ; actual = kenkenCount + satCount
-sat-both    → baseRequired = req_sat + req_sat_math          ; actual = satCount + satMathCount
-kenken-math → baseRequired = req_kenken + req_sat_math       ; actual = kenkenCount + satMathCount
-all         → baseRequired = req_kenken + req_sat + req_sat_math ; actual = sum of all three
-either      → baseRequired = max(req_kenken, req_sat)        ; actual = max(kenkenCount, satCount)
+kenken      → dayRequired = required_kenken_count              ; dayActual = k(date)
+sat         → dayRequired = required_sat_count                 ; dayActual = s(date)
+sat-math    → dayRequired = required_sat_math_count             ; dayActual = m(date)
+both        → dayRequired = req_kenken + req_sat               ; dayActual = k(date) + s(date)
+sat-both    → dayRequired = req_sat + req_sat_math              ; dayActual = s(date) + m(date)
+all         → dayRequired = req_kenken + req_sat + req_sat_math ; dayActual = k(date) + s(date) + m(date)
+either      → dayRequired = max(req_kenken, req_sat)            ; dayActual = max(k(date), s(date))
 
-required = prorate(baseRequired)          # NOT multiplied by day count — see below
-
-if actual == 0:
-    grade = NOSUB
+if dayActual == 0:
+    dayGrade = NOSUB
+elif dayActual < dayRequired:
+    dayGrade = max( round(dayActual / dayRequired * MAX), COMPLETION )   # partial day, floored
 else:
-    grade = round(actual / required * MAX)
-    grade = actual >= required ? max(grade, COMPLETION) : max(grade, NOSUB)
-grade = min(grade, MAX)
+    dayGrade = MAX                                                       # met/exceeded, full credit
+dayGrade = min(dayGrade, MAX)
 ```
 
-### The `required` quirk
+```
+grade = min(MAX, round( mean(dayGrade for each date in countedDates) ))
+```
 
-`required` is the raw **per-day** count (optionally prorated *down* for partial enrollment). It is
-**not** `perDayCount × numberOfDays`. So over a multi-day window a grade push is effectively "did the
-student do at least the daily amount, at all, in this window" — a participation check — rather than a
-day-by-day audit. Push short windows for tighter enforcement. The student-facing `daily-progress`
-pill uses `required_*_count` as a true per-day target, so the two views differ by design.
+`kenken_count`/`sat_count`/`sat_math_count` in the response are informational sums across
+`countedDates` (display only — not part of the grade math).
+
+### Absences
+
+`excusedAbsenceDates(class, student, from, to)` (`wbl/logic.js`) drops a date from
+`countedDates` entirely — **dropped, not zero-filled** — based on that day's
+`wbl_attendance.code`:
+
+| Code | Effect |
+|---|---|
+| Starts `EX`, is not `EXT` (e.g. `EX-ILL`, `EX-MA`) | **Excused** — day dropped |
+| `EXT` (tardy, despite the `EX` prefix) | **Not** excused — graded normally |
+| `UNV`, with a matching `wbl_called_outs` row **and** the class linked to a non-archived WBL program | **Excused** — day dropped |
+| `UNV`, otherwise (no called-out row, or the class isn't WBL-linked) | **Not** excused — counts against the student like any zero day |
+| anything else (blank = present, `UXT`, …) | **Not** excused |
+
+Requires PS attendance to have been pulled for the class — see [The DobbsCore
+Extension](The-DobbsCore-Extension#sync-attendance-from-ps). The "Sync Attendance" pull is
+not WBL-gated, so a non-WBL class can have this data too; it just never gets the `UNV`
+called-out exception since that override only exists on a linked WBL program's roster.
 
 ### Timezone note
 
-`sMs`/`eMs` are built from local-midnight parsing (`new Date('YYYY-MM-DDT00:00:00')`), while
-`submitted_at` is UTC epoch-ms. For a US-Eastern deployment this shifts the effective day boundary a
-few hours; it only matters for submissions right at midnight on a window edge.
+The per-day bucket is UTC-midnight-to-UTC-midnight (`strftime('%Y-%m-%d',
+submitted_at/1000, 'unixepoch')`), matching the `/daily-progress` pill's "today"
+boundary. The outer window bound (`effStart 00:00`–`effEnd 23:59`) is parsed as local
+midnight, so a submission in the last few hours before/after local midnight on the very
+first or last day of a pushed window can fall just outside the query's bounding box —
+in practice this only matters at the extreme edges of a window.
 
 ---
 

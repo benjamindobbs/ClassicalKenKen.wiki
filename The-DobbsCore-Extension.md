@@ -187,7 +187,7 @@ Two-step flow:
    its DobbsCore class (by section ID, or by student-ID overlap as a fallback) and bulk-imports the
    whole cached date range. No per-date review.
 
-**What the codes mean when imported:**
+**What the codes mean for the WBL Work Event / Holistic Call attendance ratio:**
 
 | PowerSchool code | Counts as |
 |---|---|
@@ -195,12 +195,18 @@ Two-step flow:
 | **UXT** (unexcused tardy) | half day |
 | **UNV** (unverified absence) | absent — **unless** you've logged a "Called Out" override for that student/date on the WBL Roster, which drops the day from the ratio entirely |
 
+The raw codes are also read separately for **daily-practice absence exemption** (any class, not
+just WBL), which uses a different rule — any code starting `EX` except `EXT` excuses the day
+entirely, `UNV` follows the same Called Out override as above but only when the class is
+WBL-linked. See [How Grading Works](How-Grading-Works#absences).
+
 The cache lasts until Chrome restarts or the extension reloads — re-open the Attendance Grid pages
 before syncing if it's been a while.
 
-Attendance feeds two things: **meeting-day-aware proration** of daily-practice grades (any class) and
-the **Work Event Holistic Call blend** (WBL). It plays no part in Skills / Credentials / Habits of
-Work scoring.
+Attendance feeds three things: **per-day grading and absence exemption** for daily-practice grades
+(any class — see the note above), the **Work Event Holistic Call blend** (WBL, using the table
+above), and the **meeting-day calendar** those daily-practice days are drawn from. It plays no part
+in Skills / Credentials / Habits of Work scoring.
 
 ---
 

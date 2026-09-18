@@ -72,7 +72,7 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 | PATCH | `/classes/:classId/students/:studentId` | `{ user_key?, enrolled_on?, exited_on? }` | link/unlink, set/clear dates (clearing `exited_on` also clears `exit_reason`). |
 | DELETE | `/classes/:classId/students/:studentId` | — | remove one roster row. |
 | DELETE | `/users/:userKey` | — | wipe an app account + all its KenKen/SAT history, unlink everywhere. Irreversible. |
-| GET | **`/grades`** | `?class_id=&start=&end=` | **the grade computation.** Returns `{ class_id, start, end, max_score, students:[{ student_id, student_name, grade, kenken_count, sat_count, sat_math_count, required, base_required, actual, enrolled_on, exited_on, window_days, enrolled_days, prorated, exempt?, unlinked? }] }`. See [Grading Algorithms](Grading-Algorithms). |
+| GET | **`/grades`** | `?class_id=&start=&end=` | **the grade computation** — graded per day, then averaged. Returns `{ class_id, start, end, max_score, students:[{ student_id, student_name, grade, kenken_count, sat_count, sat_math_count, enrolled_on, exited_on, days_counted, days_excused, exempt?, unlinked? }] }` (`grade: null` + `exempt: true` when no day in the student's enrolled slice counted — e.g. no enrollment overlap, or every day excused; `kenken_count`/`sat_count`/`sat_math_count` are range totals across the counted days, informational only). See [Grading Algorithms](Grading-Algorithms). |
 | GET | `/data` | — | every user + every score row (with emails). Portal "All Data" tab. |
 | GET | `/kenken-leaderboard` | — | top-10, no `me` flag. |
 | GET | `/reports` | `?subject=` | reported questions with reporter counts. |

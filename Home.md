@@ -38,7 +38,7 @@ Start here if you run classes and grade students. These pages avoid jargon.
 | [Database Schema](Database-Schema) | Every table, grouped and explained, plus the migration and foreign-key conventions. |
 | [API Reference](API-Reference) | Every HTTP endpoint by router. |
 | [SAT Question Pipeline](SAT-Question-Pipeline) | Where questions come from, the extraction scripts, and the adaptive-serving algorithm. |
-| [Grading Algorithms](Grading-Algorithms) | The exact formulas: KenKen score, rank interpolation, activity-grade proration, WBL scoring, Habits of Work scoring. |
+| [Grading Algorithms](Grading-Algorithms) | The exact formulas: KenKen score, rank interpolation, per-day activity grading + absence exemption, WBL scoring, Habits of Work scoring. |
 | [Extension Integration](Extension-Integration) | How the DobbsCore extension talks to this server and to PowerSchool's internal API. |
 | [Deployment & Auth](Deployment-and-Auth) | Fly.io deploy, environment variables, and the Google OAuth setup. |
 | [Work-Based Learning Internals](Work-Based-Learning-Internals) | The WBL data model, phase logic, credentialing rules, and scoring internals. |

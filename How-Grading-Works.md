@@ -5,8 +5,9 @@ PowerSchool (or export a CSV). Read it before your first real grade push. Work-B
 work differently and are covered separately — see [below](#work-based-learning-grades) and the
 [Work-Based Learning Guide](Work-Based-Learning-Guide).
 
-Grades are computed **on demand** for a **class** and a **date range** ("the window"). Nothing is
-stored — the number is recomputed every time you push or export.
+Grades are computed **on demand** for a **class** and a **date range** ("the window"),
+**one day at a time and then averaged** — nothing is stored, and the number is
+recomputed every time you push or export.
 
 ---
 
@@ -17,48 +18,52 @@ Set once, in **Classes → Gradebook Settings** (they apply to all your classes)
 | Setting | Symbol below | Meaning |
 |---|---|---|
 | **Assignment Max Score** | `MAX` | Point value of a full-credit assignment. |
-| **Completion Score** (%) | `COMPLETION%` | The floor, as a percent of `MAX`, for a student who **met the requirement**. |
-| **No Submission Score** (%) | `NOSUB%` | The floor, as a percent of `MAX`, for a student who did **some but not enough**, plus the **exact** grade for a student who did **nothing** or **isn't linked**. |
+| **Completion Score** (%) | `COMPLETION%` | The floor, as a percent of `MAX`, for a day where the student did **some but not all** of that day's requirement. |
+| **No Submission Score** (%) | `NOSUB%` | The **exact** grade for a day the student submitted **nothing**, and for a student who **isn't linked** to an app account at all. |
 
 ---
 
 ## The formula
 
-For each linked, enrolled student the server computes:
+The requirement (e.g. "SAT English, 2 / day") is a **per-day** target, so the server grades
+**each day in the window separately, then averages the days together** — it does not sum
+the whole window into one `actual` vs. one `required` ratio.
 
-1. **`actual`** — the number of that student's **qualifying submissions** in the window that are
-   **attributed to this class** (see [what counts](#what-counts-as-a-qualifying-submission) and
-   [multiple classes](#students-in-more-than-one-class)).
+For each linked, enrolled student:
 
-2. **`required`** — the class's **per-day count** for the required activity, **prorated down** if the
-   student wasn't enrolled for the whole window (see [proration](#enrollment-dates--proration)).
-   Never rounded below 1.
+1. Build the set of **graded days**: every day the class met (from pulled PS attendance;
+   see [section meeting exceptions](#section-meeting-exceptions-school-days-vs-calendar-days))
+   that falls inside the student's own [enrolled slice](#enrollment-dates) of the window,
+   **minus** any day excused by that student's PS attendance code (see
+   [Absences](#absences)). If a class has no attendance pulled at all, every calendar day
+   in the student's enrolled slice is used instead.
 
-   > ⚠️ **Important:** `required` is the **per-day count**, not per-day × number-of-days. A class set
-   > to "SAT English 2 / day" produces `required = 2` whether the window is 1 day or 3 weeks. In
-   > practice this makes a grade push a **participation check over the window** ("did they do at least
-   > the daily amount"), not a day-by-day audit. If you want tighter enforcement, push **shorter
-   > windows** — one assignment per day, or per few days. The student-facing daily pill still tracks
-   > the true per-day target.
+   If this set ends up **empty** — every day in the student's enrolled slice was
+   excused, or the enrollment doesn't overlap the window at all — the student is
+   **exempt**. No score row is written for them; they simply don't appear in the push.
 
-3. **`grade`:**
+2. For **each graded day**, compute that day's `actual` (qualifying submissions on that
+   date, see [what counts](#what-counts-as-a-qualifying-submission)) against that day's
+   `required` (the class's per-day count(s) — see [multiple
+   classes](#students-in-more-than-one-class) for how `required`/`actual` combine when a
+   class requires more than one activity), and turn it into a **day grade**:
 
    ```
    if actual == 0:
-       grade = round(MAX * NOSUB%   / 100)          # did nothing
+       dayGrade = round(MAX * NOSUB%   / 100)                    # did nothing that day
+   elif actual < required:
+       dayGrade = max( round(actual / required * MAX),
+                        round(MAX * COMPLETION% / 100) )         # partial day: floored at Completion Score
    else:
-       ratio = actual / required
-       grade = round(ratio * MAX)
-       if actual >= required:
-           grade = max(grade, round(MAX * COMPLETION% / 100))   # met it: floor at completion
-       else:
-           grade = max(grade, round(MAX * NOSUB%   / 100))      # partial: floor at no-submission
-   grade = min(grade, MAX)                            # never above max
+       dayGrade = MAX                                            # met/exceeded that day: full credit
    ```
 
-So: meeting the requirement earns at least the Completion Score. Doing nothing earns exactly the No
-Submission Score. Doing *some* work lands on the `actual / required` fraction of `MAX`, but never
-below the No Submission Score.
+3. The pushed **`grade`** is the average of every day grade in the set, rounded, capped at `MAX`.
+
+So: a day the student fully met earns `MAX`. A day with nothing submitted earns exactly
+the No Submission Score. A day with *some* work lands on that day's `actual / required`
+fraction of `MAX`, but never below the Completion Score. The final grade is the mean of
+all those day grades over the days that counted.
 
 ---
 
@@ -70,9 +75,10 @@ below the No Submission Score.
 | **SAT Math** | the answer was **correct**. |
 | **SAT English** | the answer was **correct**. |
 
-If the class requires **more than one** activity, `required` and `actual` are the **sums** across
-those activities. In **"either" mode** (no activity checked), `required` and `actual` are the
-**larger** of the KenKen and SAT English figures — doing one well is enough.
+If the class requires **more than one** activity, each day's `required`/`actual` are the
+**sums** across those activities for that day. In **"either" mode** (no activity
+checked), each day's `required`/`actual` are the **larger** of that day's KenKen and SAT
+English figures — doing one well is enough for that day.
 
 ---
 
@@ -81,35 +87,38 @@ those activities. In **"either" mode** (no activity checked), `required` and `ac
 You choose **From** and **End** dates when you push or export. The window is **inclusive of both
 ends**.
 
-- Submission timestamps are compared against the window as `From 00:00` to `End 23:59`.
-- The **number of days** in the window matters for proration (below). By default it's the plain
-  calendar day count — but see the next section.
+- Submission timestamps are bucketed by the calendar day they fall on (`From 00:00` to `End 23:59`
+  bounds the query; see the [timezone note](Grading-Algorithms#timezone-note) for the fine print).
+- Every graded day inside the window (see the next two sections for exactly which days
+  those are) gets its own day grade; the pushed grade is their average. A longer window
+  isn't a looser standard — each day is still judged on its own.
 
 ---
 
 ## Section meeting exceptions (school days vs. calendar days)
 
 If you have **pulled PowerSchool attendance** for the class (via the extension's **Sync Attendance
-from PS** — see [The DobbsCore Extension](The-DobbsCore-Extension#pull-ps-attendance)), the platform
-knows **which dates the section actually met**. Proration then counts **meeting days**, not calendar
-days:
+from PS** — see [The DobbsCore Extension](The-DobbsCore-Extension#sync-attendance-from-ps)), the platform
+knows **which dates the section actually met**, and grades only those days:
 
-- A window of Mon–Fri that includes a holiday the section didn't meet counts as **4 meeting days**,
-  not 5.
+- A window of Mon–Fri that includes a holiday the section didn't meet is graded over **4 days**,
+  not 5 — the holiday just isn't in the average at all.
 - Weekends inside a window never count.
-- A student's enrolled slice of the window is likewise measured in meeting days.
+- A student's enrolled slice of the window is likewise limited to real meeting days.
 
-If you have **not** pulled attendance for the class, proration falls back to **plain calendar days**,
-exactly as it always did. Pulling attendance only ever makes proration *more* accurate; it never
-changes a grade for a student who was enrolled the whole window with no missed section days.
+If you have **not** pulled attendance for the class, every **calendar day** in the window (or the
+student's enrolled slice of it) is graded instead — the same behavior as before attendance is ever
+pulled. Pulling attendance only ever makes the day set *more* accurate; it never changes a grade for
+a student who was enrolled the whole window with no missed section days. It also unlocks per-student
+[absence exemption](#absences) below, which has no PS attendance codes to work from otherwise.
 
 > This is the "section meeting exceptions" mechanism. It uses the section's own attendance record as
-> its calendar, so a section that meets every other day, or on a rotating block schedule, is counted
+> its calendar, so a section that meets every other day, or on a rotating block schedule, is graded
 > correctly once its attendance is pulled.
 
 ---
 
-## Enrollment dates & proration
+## Enrollment dates
 
 Each roster row has an **Enrolled** date and (if withdrawn) an exit date. These clamp the student's
 graded slice of the window:
@@ -122,16 +131,10 @@ Then:
 - If the effective slice is **empty** (the student's enrollment doesn't overlap the window at all) →
   the student is **exempt**. No score row is written for them at all — they simply don't appear in
   the push.
-- Otherwise `required` is prorated:
-
-  ```
-  required = max(1, round( perDayCount × enrolledDays ÷ windowDays ))
-  ```
-
-  where `enrolledDays` and `windowDays` are both meeting-day counts if attendance is pulled, else
-  calendar-day counts. A student enrolled for the whole window has `enrolledDays == windowDays`, so
-  `required` is not reduced. Proration only ever **lowers** the bar for a late arrival or early
-  leaver — it never raises it.
+- Otherwise, the student is graded on **their own days only** — the meeting days (or calendar days)
+  that fall inside their enrolled slice, exactly as described above. A late arrival or early leaver
+  is never judged on days before they enrolled or after they left; there's no separate "required"
+  number to prorate anymore, since each day already carries its own requirement.
 
 A **blank** Enrolled date means "enrolled since before we tracked dates" and is treated as the whole
 window.
@@ -143,17 +146,30 @@ on the roster.
 
 ## Absences
 
-The daily-practice grade is based on the class's **meeting days** and the student's **enrollment
-span** — **not** on that individual student's personal attendance. An individual student's absence on
-a meeting day is **not** automatically excused from a daily-practice grade.
+An individual student's **excused absence** is dropped from their graded days entirely — not
+zero-filled, not averaged in either direction. This uses the same per-student PS attendance codes
+[section meeting exceptions](#section-meeting-exceptions-school-days-vs-calendar-days) pulls in, so
+it needs attendance pulled for the class first.
 
-If you need to excuse specific individual absences from a daily-practice assignment, either:
+| PS attendance code that day | Effect on that day's grade |
+|---|---|
+| Starts with `EX`, but isn't `EXT` (e.g. `EX-ILL`, `EX-MA`) | **Excused** — dropped from the average |
+| `EXT` (a tardy code, despite the `EX` prefix) | **Not** excused — graded normally |
+| `UNV` (unverified absence), with a matching **Called Out** entry on the WBL Roster **and** the class linked to a WBL program | **Excused** — dropped from the average |
+| `UNV`, without a Called Out entry, or on a class not linked to a WBL program | **Not** excused — counts against the student like any other day with nothing submitted |
+| Present, or any other code (e.g. `UXT`) | **Not** excused |
 
-- push a **narrower window** that excludes those dates, or
-- adjust the affected students' scores in PowerSchool after the push.
+If a student's *entire* graded slice of the window ends up excused, they're **exempt** — same as an
+enrollment gap — and don't appear in the push at all.
 
-Per-student attendance **does** feed grading in one place: **Work-Based Learning Work Event** scores
-blend in the student's attendance ratio for that job's window (see [below](#work-based-learning-grades)).
+**Called Out** is entered on the WBL Roster tab and only exists for classes linked to a Work-Based
+Learning program; a non-WBL class can still pull attendance and get the `EX-*` exemption, it just
+never gets the `UNV` exception.
+
+Per-student attendance **also** feeds grading in one other place: **Work-Based Learning Work Event**
+scores blend in the student's attendance ratio for that job's window (see
+[below](#work-based-learning-grades)) — a related but separate calculation from the day-exemption
+rule above.
 
 ---
 
@@ -183,63 +199,92 @@ See [Daily Practice & Assignments](Daily-Practice-and-Assignments#students-in-mo
 
 ## Worked examples
 
-Assume **`MAX = 100`, `COMPLETION% = 100`, `NOSUB% = 0`** unless noted. Class requires **SAT English,
-2 / day**. Window is **Mon Sep 1 – Fri Sep 12** (two school weeks).
+Assume **`MAX = 100`, `COMPLETION% = 70`, `NOSUB% = 20`** unless noted. Class requires **SAT
+English, 2 / day**. Window is **Mon Sep 1 – Fri Sep 5** (one school week), attendance pulled
+so all five weekdays are confirmed meeting days, unless an example says otherwise.
 
-### 1. Full-time student, met the bar
+### 1. Full-time student, met every day
 
-Enrolled the whole window. Got **9 correct** SAT English answers, all attributed to this class.
+Enrolled the whole window, ≥2 correct every day.
 
-- `required = 2` (whole window, no proration)
-- `actual = 9`
-- `9 ≥ 2` → `grade = min(100, max(round(9/2 × 100), 100)) =` **100**
+- Every day: `actual ≥ 2 = required` → `dayGrade = 100`
+- `grade = mean(100,100,100,100,100) =` **100**
 
-### 2. Full-time student, did a little
+### 2. Full-time student, consistently short
 
-Enrolled the whole window. Got **1 correct** answer.
+**1 correct** every day. `1 / 2 × 100 = 50`, which is below the `70` Completion floor.
 
-- `required = 2`, `actual = 1`
-- `1 < 2` → `grade = max(round(1/2 × 100), 0) =` **50**
+- Every day: `dayGrade = max(50, 70) =` `70`
+- `grade =` **70**
 
-### 3. Full-time student, did nothing
+### 3. Mixed week
 
-- `actual = 0` → `grade = round(100 × 0/100) =` **0** (the No Submission Score)
+Mon 1 correct, Tue 2 correct, Wed 0, Thu 3 correct, Fri 1 correct.
 
-### 4. Late arrival
+| Day | actual | dayGrade |
+|---|---|---|
+| Mon | 1 | `max(round(1/2×100), 70) = 70` |
+| Tue | 2 | `100` (met) |
+| Wed | 0 | `20` (No Submission Score) |
+| Thu | 3 | `100` (exceeded) |
+| Fri | 1 | `70` |
 
-Joined **Wed Sep 10** (enrolled date set by Re-sync Roster). Window is 10 school days; the student
-was enrolled for 3 of them. Got **2 correct** answers after joining.
+`grade = mean(70,100,20,100,70) = 360/5 =` **72**
 
-- `required = max(1, round(2 × 3 ÷ 10)) = max(1, 1) = 1`
-- `actual = 2`
-- `2 ≥ 1` → **100**
+### 4. Did nothing all week
 
-### 5. No overlap
+- Every day: `actual = 0` → `dayGrade = 20`
+- `grade =` **20**
+
+### 5. Late arrival
+
+Joined **Thu Sep 4** (enrolled date set by Re-sync Roster). Only Thursday and Friday are inside
+their enrolled slice of the window — Mon–Wed are never graded for them at all, not prorated down.
+Got 2 correct Thursday, 0 Friday.
+
+- Thu: `dayGrade = 100`. Fri: `dayGrade = 20`.
+- `grade = mean(100, 20) =` **60**
+
+### 6. No overlap
 
 A student who withdrew **Aug 29**, before the window started. Effective slice is empty → **exempt**,
 no score pushed.
 
-### 6. With a No Submission floor
+### 7. Excused absence (`EX-ILL`)
 
-Same as example 2, but `NOSUB% = 50`. `actual = 1`, `required = 2`, raw `round(1/2 × 100) = 50`,
-floored at `max(50, 50) =` **50**. A student who did *nothing* would also get **50** here.
+Out sick Monday, PS attendance code `EX-ILL` for that date. 2+ correct answers Tue–Fri.
 
-### 7. Holiday in the window (attendance pulled)
+- Monday is **dropped** — never a `dayGrade` of `20`, never counted at all.
+- `grade = mean(100, 100, 100, 100)` (Tue–Fri only) =` **100**
 
-Window Mon–Fri (5 calendar days) but the section didn't meet Wednesday (a holiday) and attendance was
-pulled. `windowDays = 4`. A student who joined Thursday was enrolled for 1 meeting day:
-`required = max(1, round(2 × 1 ÷ 4)) = 1`.
+### 8. `UNV`, not excused
+
+Same as #7, but the code is `UNV` and there's **no** matching Called Out entry on the WBL
+Roster (or the class isn't WBL-linked at all).
+
+- Monday is **not** dropped — `actual = 0` that day → `dayGrade = 20`.
+- `grade = mean(20, 100, 100, 100, 100) = 420/5 =` **84**
+
+### 9. Holiday in the window
+
+Window is Mon–Fri, but the section didn't meet Wednesday (a holiday) and attendance was pulled.
+Only Mon, Tue, Thu, Fri are graded days — Wednesday isn't in the average at all, whether or not
+anyone submitted anything that day. A student with 2+ correct on all four meeting days:
+
+- `grade = mean(100, 100, 100, 100) =` **100**
 
 ---
 
 ## Practical guidance
 
-- **Want day-by-day accountability?** Push **short windows** — daily or every few days — so
-  `required` (the per-day count) actually reflects the period being graded.
-- **Don't want zeros?** Raise **No Submission Score** (e.g. to 50).
-- **Want "did the work" = full credit?** Keep **Completion Score** at 100.
-- **Pull attendance** before grading any window that spans a holiday, a break, or a non-daily
-  schedule, so proration for late arrivals is measured in real meeting days.
+- **Don't want zeros for a missed day?** Raise **No Submission Score** (e.g. to 20).
+- **Want partial effort to count for more than the raw fraction?** Raise **Completion Score** — it's
+  the floor for any day with *some*, but not all, of that day's requirement done.
+- **Pull attendance** for every class you grade, even non-WBL ones — it's what turns a window into
+  real meeting days instead of calendar days, and it's the only source of per-student excused-absence
+  exemption (see [Absences](#absences)).
+- **Called Out** individual `UNV` days on the WBL Roster before pushing a WBL-linked class's grade, if
+  you want those days excused too.
 - **Link accounts** right before a push so nobody is scored "unlinked" by mistake.
 
 ---

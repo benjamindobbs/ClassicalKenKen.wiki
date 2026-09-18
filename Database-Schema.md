@@ -39,8 +39,8 @@ rows for students in exactly one class.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`kenken-math`/`all`/`either`), `required_kenken_count`, `required_sat_count`, `required_sat_math_count`, `how_cadence` (`daily`/`weekly`), `how_weekly_log` (0/1) | per-class daily-practice config. The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). `how_*` drive the non-WBL [Habits of Work](Habits-of-Work) cadence. |
-| **class_students** | `id`, `class_id`, `student_id` (raw), `student_name`, `user_key` (link to `users`, nullable), `ps_dcid`, `enrolled_on`, `exited_on`, `exit_reason`, `UNIQUE(class_id, student_id)` | one roster row. `exited_on IS NULL` = active. Dates drive grade proration. |
+| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`all`/`either` — the only values `VALID_ACTIVITIES` accepts), `required_kenken_count`, `required_sat_count`, `required_sat_math_count`, `how_cadence` (`daily`/`weekly`), `how_weekly_log` (0/1) | per-class daily-practice config, each `required_*_count` a **per-day** target (see [How Grading Works](How-Grading-Works)). The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). `how_*` drive the non-WBL [Habits of Work](Habits-of-Work) cadence. |
+| **class_students** | `id`, `class_id`, `student_id` (raw), `student_name`, `user_key` (link to `users`, nullable), `ps_dcid`, `enrolled_on`, `exited_on`, `exit_reason`, `UNIQUE(class_id, student_id)` | one roster row. `exited_on IS NULL` = active. Dates clamp which days of a grading window a student is graded on. |
 | **teacher_profile** | `teacher_key` PK, `name` | display name. |
 | **gradebook_settings** | `teacher_key` PK, `assignment_max_score`, `completion_score_pct`, `no_submission_score_pct`, `wbl_credential_max_score`, `wbl_holistic_max_score`, `wbl_transfer_max_score`, `mc_*` (legacy) | teacher-wide. WBL max-points fields default 50/20/10. |
 | **assignment_settings** | `teacher_key` PK, `required_*` | **legacy** — superseded by per-class columns on `classes`; still written by an old form path but not read by grading. |
@@ -123,7 +123,7 @@ runtime; WBL supersedes them.
 
 | Table | Purpose |
 |---|---|
-| **wbl_attendance** | `(class_id, student_id, date)` + `code`. Imported from PowerSchool by the extension. Also the **meeting-day calendar** for grade proration — a `DISTINCT date` query is the list of days the section met. |
+| **wbl_attendance** | `(class_id, student_id, date)` + `code`. Imported from PowerSchool by the extension — not WBL-gated, despite the table name; any class can have rows. Also the **meeting-day calendar** for daily-practice grading (a `DISTINCT date` query is the list of days the section met) and the source of per-student `code`s for daily-practice absence exemption. |
 | **wbl_credential_sync** | `(credential_id, class_id)` → `ps_assignment_id`, `ps_assignmentsection_id`, **`state`** (`not_started`/`in_progress`/`due`). Old `sync_enabled` column kept but unread. |
 | **wbl_credential_skill_sync** | `(credential_id, skill_id, class_id)` → same shape + `state`. |
 | **wbl_work_event_sync** | `(work_event_id, class_id)` → PS assignment IDs. |
