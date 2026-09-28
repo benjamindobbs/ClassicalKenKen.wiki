@@ -96,6 +96,15 @@ The adaptive history is **per student, not per class** — a student's skill lev
 Structure" is the same person no matter which class they're practicing for. Only the *eligible
 domains* are per class.
 
+**Standard English Conventions skills.** Until September 2026, Conventions questions weren't split
+into their two skills, **Boundaries** and **Form, Structure, and Sense**. Answers from before then
+appear in your charts as **"Conventions (before skill split)"**. The practice engine counts them
+toward both skills, so students keep the level they had reached rather than starting over at Easy.
+
+SAT English questions (and their answer choices) appear exactly as they're printed in the College
+Board question bank, including tables, charts, and underlined text. They're sized for a laptop or
+Chromebook screen.
+
 Full algorithm: [SAT Question Pipeline](SAT-Question-Pipeline#adaptive-serving).
 
 ---

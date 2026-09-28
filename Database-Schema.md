@@ -29,9 +29,16 @@ guarded `ALTER TABLE` statements near the bottom, some followed by a one-time ba
 | **sat_math_scores** | same shape as `sat_scores` | one row per answered SAT-Math question. |
 | **question_reports** | `question_id`, `subject` (`math`/`english`), `user_key`, `reported_at`, `UNIQUE(question_id,user_key)` | 2+ distinct reporters ⇒ question suspended. |
 | **suppressed_questions** | `(question_id, subject)` PK, `suppressed_at` | teacher-driven permanent removal from the pool. |
+| **schema_migrations** | `name` PK, `applied_at` | marks one-time data migrations as done (currently only `english-bank-rebuild-2026-09`). Older migrations instead gate on an `ALTER TABLE` succeeding. |
 
 `class_id` on the three score tables was added by migration; a one-time backfill attributed existing
 rows for students in exactly one class.
+
+`sat_scores.skill` is `''` on Standard English Conventions (`domain_idx` 3) rows recorded before the
+September 2026 English bank rebuild — the old bank had no Conventions skills, and scores don't record
+the question, so those rows can't be split between the two real skills. They are left as-is:
+`/api/sat/next` reads them as history for both skills and the dashboards label them "Conventions
+(before skill split)". See [SAT Question Pipeline](SAT-Question-Pipeline#english-bank-rebuild-september-2026).
 
 ---
 

@@ -20,26 +20,70 @@ browser):
 | PSAT 8/9 | `PSAT89-English-Questions.json` | `PSAT89-Math-Questions.json` |
 
 Each record: `{ ID, Question, A, B, C, D, Answer, Rationale, Difficulty, Test, Assessment, Domain,
-Skill, image? }`. Math records that need a figure get `"image": "math-images/<ID>.png"`.
+Skill, image?, choiceSprite? }`.
+
+Both subjects are **shown to students as images cropped from the source PDF**, not as the extracted
+text: `image` is the question area, and `choiceSprite` packs the four answer choices into one PNG:
+
+```json
+"choiceSprite": { "src": "…/choices/<ID>.png", "size": [W, H],
+                  "A": [y, w, h], "B": [y, w, h], "C": [y, w, h], "D": [y, w, h] }
+```
+
+| | Math | English |
+|---|---|---|
+| Question image | `math-images/<ID>.png` | `english-images/<ID>.png` (+ `imageSize: [W, H]`) |
+| Choice sprite | `math-images/choices/<ID>.png` | `english-images/choices/<ID>.png` |
+| Text fields | OCR — often wrong; not shown | exact text layer — used as alt text and as the fallback if a question has no crop |
+
+Images keep what text extraction loses: tables, charts, underlined sentences the question refers to,
+superscripts (<sup>13</sup>C), and italics.
 
 ---
 
 ## Extraction scripts (`SAT-Questions/*.py`)
 
-### `extract_questions.py` — English / Reading & Writing
+### `extract_english.py` — English / Reading & Writing
 
-The R&W PDFs have a real text layer. Parsed with **`pdfplumber`**.
+The R&W PDFs have a real text layer, so this uses exact text positions from **PyMuPDF** — no OCR.
+It **rebuilds each English bank from scratch** (text, metadata, and images in one pass):
 
-- Splits the full text on `Question ID:` markers into per-question blocks.
-- `parse_metadata` finds the 2-row metadata table (header row + values row) and pulls Difficulty
-  (always last), Test, Domain (matched against the known SAT/PSAT domain names), Skill (the text
-  between Domain and Difficulty), and Assessment.
-- `parse_choices` walks `A … B … C … D` lines, accumulating multi-line choices.
-- Question text is everything between the `Question` and `Answer` markers; rationale is everything
-  after `Rationale`.
-- `--assessment` overrides the label for PSAT exports where the PDF metadata is missing/wrong.
-- Any question whose text mentions a visual keyword (`graph|chart|figure|table|diagram|image|plot|bar|
-  pie|scatter|histogram`) is written to a `*_flagged.txt` list for manual screenshotting.
+| Bank | PDF (in `SAT-Questions/` or `SAT-Questions/.SAT-Question-Bank/`, gitignored) |
+|---|---|
+| `SAT-English-Questions.json` | `SAT-English-Questions.pdf` |
+| `PSAT-English-Questions.json` | `PSAT-10-English-Questions.pdf` |
+| `PSAT89-English-Questions.json` | `PSAT-8-9-English-Questions.pdf` |
+
+- A question starts on each page headed `Question ID: <id>` and runs to the next one.
+- The metadata table is read **by column position**, so wrapped cells (`Standard English` /
+  `Conventions`, `Text Structure and` / `Purpose`) come out whole. `Cross-text` is normalised to
+  `Cross-Text`.
+- Headings (`Question`, `Answer`, `Correct Answer: X`, `Rationale`) are recognised by their font,
+  which differs from body text; the `A.`–`D.` markers are body lines at the left margin between
+  `Answer` and `Correct Answer`. (Continuation lines are indented, so an italic name like
+  *A. mexicanus* wrapping onto a new line isn't mistaken for a marker.)
+- Crops are rendered at **150 DPI**, trimmed to their ink, and stitched across page breaks. Plain text
+  is saved as 4-level greyscale; crops with shading or charts keep 16 greys (32 colours if coloured).
+- Text is extracted with `TEXT_INHIBIT_SPACES` (otherwise the PDF's kerning splits words:
+  `repor ted`). Rationale paragraphs are separated by a blank line (`\n\n`).
+- Questions it can't parse are **left out** and listed at the end of the run. As of the September 2026
+  export that's 4 questions: three copies of one question whose PDF is missing the `D.` marker
+  (`e3bbf2bf`, `1a97fb49`, `7ffce84a`) and one page printed at a different scale (`fb17d540`).
+
+```bash
+pip install pymupdf pillow numpy
+python extract_english.py                       # all three banks (~5 min, ~150 MB of images)
+python extract_english.py --bank sat --ids f1bfbed3,de55ec71 --debug out/   # re-do a few, merged in
+python extract_english.py --text-only           # text/metadata only, keep existing image fields
+```
+
+It replaces the old `extract_questions.py` (pdfplumber, line-based), which is kept for reference but
+should not be used — see [English bank rebuild](#english-bank-rebuild-september-2026).
+
+### `extract_math_choices.py` — Math answer choices
+
+The math choices are cropped into `choiceSprite`s the same way; OCR is used only to locate the
+`Answer` / `Correct Answer` landmarks. See the script's docstring.
 
 ### `extract_math_questions.py` — Math
 
@@ -83,11 +127,12 @@ re-extracting.
 ### Re-extraction, end to end
 
 ```bash
-pip install pdfplumber pymupdf pytesseract          # + a Tesseract binary for Math
-python extract_questions.py <english.pdf> SAT-English-Questions.json --assessment SAT
+pip install pymupdf pytesseract pillow numpy        # + a Tesseract binary for Math
+python extract_english.py
 python extract_math_questions.py <math.pdf> SAT-Math-Questions.json --assessment SAT
 python extract_math_images.py --pdf <math.pdf> --json SAT-Math-Questions.json --flagged math_flagged.txt
 python classify_domains.py SAT-Math-Questions.json
+python extract_math_choices.py
 ```
 
 ---
@@ -105,6 +150,13 @@ python classify_domains.py SAT-Math-Questions.json
 
 Given a `{ domainIdx, skill, difficulty }` from `/next`, `pickQuestion` tries exact skill+difficulty,
 then any difficulty for that skill, then difficulty only, then anything in the domain pool.
+
+**Rendering (English).** `buildQuestion` shows `image` in the question card and one sprite slice per
+choice (`js/choiceSprite.js`, shared with math); a question without them falls back to its text.
+The English quiz column is widened to 1040px (`.quiz-area--wide`). Crops are displayed at 0.8 CSS px
+per crop px (9pt source text ≈ 15px); when the question's widest crop doesn't fit, every crop of that
+question shrinks by the same factor (`--crop-scale`, recomputed on resize) so the passage and the
+choices stay the same size. On a phone-width screen the text becomes very small.
 
 ---
 
@@ -136,6 +188,13 @@ then any difficulty for that skill, then difficulty only, then anything in the d
 5. **Weighted random pick** — a random number in `[0, Σweights)` walked through the candidate list.
    Returns `{ domainIdx, skill, difficulty }`.
 
+**Conventions answers from before the skill split.** Rows with `domain_idx = 3` and `skill = ''`
+(recorded before the September 2026 rebuild) are fed into the window as history for **both**
+Conventions skills (`Boundaries`, `Form, Structure, and Sense`), and the `''` combination itself is
+dropped. A student who had reached Hard in Conventions therefore starts both skills at Hard; as they
+answer real Boundaries / Form questions, those push the old rows out of each 25-attempt window.
+The mapping lives in `LEGACY_CONVENTIONS` (`server/englishBankMigration.js`).
+
 The engine never sees question content — it works purely from the attempt log. Difficulty is
 therefore *requested*; the client falls back through `pickQuestion` if the bank has no exact match.
 
@@ -148,3 +207,36 @@ English Conventions.
 
 **Math (0–3):** Algebra · Advanced Math · Problem-Solving and Data Analysis · Geometry and
 Trigonometry.
+
+---
+
+## English bank rebuild (September 2026)
+
+The English banks were rebuilt with `extract_english.py`, fixing several long-standing problems in the
+old `extract_questions.py` output:
+
+- **No Standard English Conventions skills.** Its line-based metadata parser broke on the wrapped
+  `Standard English` / `Conventions` cell, leaving Domain and Skill empty on every Conventions
+  question (the client special-cased `Domain === ''`). Now: `Boundaries` and `Form, Structure, and
+  Sense`. The same wrap produced `Text Structure and` (for *…and Purpose*) and one
+  `Words in ContextMedium`.
+- **SAT and PSAT 10 banks were swapped.** College Board gives the same question a different ID in
+  each assessment's export; `SAT-English-Questions.json` held the PSAT 10 export's IDs and vice versa.
+  The content overlaps ~95%, which is why it went unnoticed. IDs travel with their content.
+- **Truncated choices** where an italic species name (*A. mexicanus*) was read as a choice marker,
+  and ~160 / 156 / 105 questions missing from the SAT / PSAT 10 / PSAT 8/9 banks.
+
+All 4,814 questions present in both the old and new banks kept the same correct answer.
+
+**Data migration** (`server/englishBankMigration.js`, run at startup from `server/db.js`):
+
+- Renames `Text Structure and` → `Text Structure and Purpose` (and the two other truncated names) in
+  `sat_scores`. Runs on **every** startup — a no-op once clean — so a score posted from a stale tab
+  after a deploy is fixed on the next restart.
+- Once (recorded in `schema_migrations`): deletes English `question_reports` and
+  `suppressed_questions`, which referred to the old question text.
+- Leaves Conventions rows with `skill = ''` alone (see [Adaptive serving](#adaptive-serving)).
+
+`node tools/preview-english-migration.js <scores.db>` reports what it would change without writing.
+Against the production data at the time: 110 rows renamed, 1 report cleared, 973 legacy Conventions
+rows (105 students).

@@ -23,8 +23,30 @@ CMD ["node", "server/index.js"]
   `min_machines_running = 0`.
 - `[[vm]]` — 256 MB, 1 shared CPU.
 
+`.dockerignore` keeps the build context lean and free of data: it excludes `.git`, `data/` (local
+databases, including any copy of production pulled for testing), `*.db`, the source question-bank
+`*.pdf`s, and the `SAT-Questions` extraction scripts. Deploys usually run from a local checkout, so
+without it `COPY . .` would bake whatever is on disk into the image.
+
 Deploy: `fly deploy`. The single machine holds the DB on its volume, so there is effectively one
 writer; don't scale to >1 machine without moving off local SQLite.
+
+Schema and data migrations run **automatically at startup** in `server/db.js` — there is no manual
+step between deploy and the migration touching production. Before a deploy that carries a data
+migration:
+
+1. Snapshot the volume: `fly volumes list`, then `fly volumes snapshots create <volume-id>`.
+2. Pull a consistent copy (the DB isn't in WAL mode, but a copy mid-write can still be torn):
+   ```sh
+   fly ssh console -a classicalkenken
+   node -e "new (require('node:sqlite').DatabaseSync)('/data/scores.db').exec(\"VACUUM INTO '/data/scores-copy.db'\")"
+   exit
+   fly ssh sftp get /data/scores-copy.db data/prod-scores.db -a classicalkenken
+   fly ssh console -a classicalkenken -C "rm /data/scores-copy.db"
+   ```
+3. Rehearse against the copy (e.g. `node tools/preview-english-migration.js data/prod-scores.db`, or
+   boot the server with `DB_PATH` pointed at a scratch copy of it). Delete the copy afterwards — it
+   holds student data.
 
 Domains: `classicaltech.org` (primary), `classicalkenken-g0z3ra.fly.dev` (Fly default). The
 `it.<host>` subdomain is rewritten in `server/index.js` to serve the `/it` bundle.
