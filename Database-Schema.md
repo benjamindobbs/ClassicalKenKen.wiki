@@ -29,7 +29,7 @@ guarded `ALTER TABLE` statements near the bottom, some followed by a one-time ba
 | **sat_math_scores** | same shape as `sat_scores` | one row per answered SAT-Math question. |
 | **question_reports** | `question_id`, `subject` (`math`/`english`), `user_key`, `reported_at`, `UNIQUE(question_id,user_key)` | 2+ distinct reporters ⇒ question suspended. |
 | **suppressed_questions** | `(question_id, subject)` PK, `suppressed_at` | teacher-driven permanent removal from the pool. |
-| **schema_migrations** | `name` PK, `applied_at` | marks one-time data migrations as done (currently only `english-bank-rebuild-2026-09`). Older migrations instead gate on an `ALTER TABLE` succeeding. |
+| **schema_migrations** | `name` PK, `applied_at` | marks one-time data migrations as done (`english-bank-rebuild-2026-09`, `math-image-choices-2026-09` — one per subject's report clear). Older migrations instead gate on an `ALTER TABLE` succeeding. |
 
 `class_id` on the three score tables was added by migration; a one-time backfill attributed existing
 rows for students in exactly one class.

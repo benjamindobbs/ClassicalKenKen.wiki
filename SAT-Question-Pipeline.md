@@ -233,10 +233,12 @@ All 4,814 questions present in both the old and new banks kept the same correct 
 - Renames `Text Structure and` → `Text Structure and Purpose` (and the two other truncated names) in
   `sat_scores`. Runs on **every** startup — a no-op once clean — so a score posted from a stale tab
   after a deploy is fixed on the next restart.
-- Once (recorded in `schema_migrations`): deletes English `question_reports` and
-  `suppressed_questions`, which referred to the old question text.
+- Once per subject (recorded in `schema_migrations` as `english-bank-rebuild-2026-09` and
+  `math-image-choices-2026-09`): deletes that subject's `question_reports` and
+  `suppressed_questions`. Nearly all reports were about garbled OCR/extracted text, which students
+  no longer see now that both subjects are served as images.
 - Leaves Conventions rows with `skill = ''` alone (see [Adaptive serving](#adaptive-serving)).
 
 `node tools/preview-english-migration.js <scores.db>` reports what it would change without writing.
-Against the production data at the time: 110 rows renamed, 1 report cleared, 973 legacy Conventions
-rows (105 students).
+Against the production data at the time: 110 rows renamed, 1 English and 16 math reports cleared,
+973 legacy Conventions rows (105 students).
