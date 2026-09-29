@@ -37,24 +37,45 @@ ruler.
 
 ## Scoring
 
-- An **incorrect answer scores 0**.
-- A **correct answer** earns the tier's maximum, scaled by speed:
-  - The maximum is 100 at Tier 1 and goes up 25 per tier, so Tier 8's maximum is 275.
-  - Answers in 3 seconds or less get full credit.
-  - Credit then drops steadily to 25% for answers that take 20 seconds or longer.
+An **incorrect answer scores 0**. A **correct answer** scores:
 
-> These numbers are **placeholders** until the scoring is finalized. If the formula changes, every
-> past answer is re-scored with the new one, so charts and averages stay comparable.
+**points = (tier base + fraction bonus) × speed**
+
+- **Tier base** reflects how hard the ruler is: 100 at Tier 1, plus 25 for each tier above that
+  (Tier 8 = 275).
+- **Fraction bonus** reflects how hard the target is:
+
+  | Target | whole inch | 1/2 | 1/4 | 1/8 | 1/16 | 1/32 |
+  |---|---|---|---|---|---|---|
+  | Bonus | 0 | 0 | +10 | +20 | +35 | +50 |
+
+- **Speed**: each tier has a **par time**. Finer rulers take longer to read, so par grows with the
+  tier. Answering at or under par earns full points. Slower answers earn par ÷ time (twice par
+  earns half), never less than 25%.
+
+  | Tier | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|
+  | Par | 3s | 3.5s | 4s | 5s | 5.5s | 6.5s | 7s | 8s |
+
+For example, at Tier 8, 5 17/32″ answered in 8 seconds earns 325, and in 16 seconds earns 163.
+3″ in 8 seconds earns 275. The game shows each tier's par next to the tier number.
+
+These values can be tuned. If the formula changes, every past answer is re-scored with the new
+one, so charts and averages stay comparable.
 
 ## Moving between tiers
 
 Tier moves are based on the student's **last 20 answers in their current tier**. Answers from before
 they reached the tier don't count, and nothing happens until they've given 20 answers there.
 
-- **Move up** when at least **90%** of those answers are correct **and** the average score is at
-  least **60%** of the tier's maximum.
-- **Move down** when the average score falls below **30%** of the tier's maximum. Wrong answers
-  score 0, so a run of misses causes this.
+Each answer is also measured as a **percent of the points it could have earned**. For example, a
+correct answer at twice par earns 50%, and a wrong answer earns 0%. That way a lucky run of
+high-bonus targets doesn't move anyone.
+
+- **Move up** when at least **90%** of those answers are correct **and** they average at least
+  **60%** of possible points.
+- **Move down** when they average below **30%** of possible points. A run of misses causes this,
+  and so do answers that are consistently far slower than par (about 3.5× par or slower).
 
 A student's tier is the same across all their classes, like KenKen rank. The game page shows the
 current tier and how the last 20 answers are going. Hovering over that summary shows the

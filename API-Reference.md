@@ -31,7 +31,7 @@ Dates are `YYYY-MM-DD`. Timestamps in responses are epoch-ms.
 
 | Method | Path | Auth | Body / Query | Returns |
 |---|---|---|---|---|
-| GET | `/status` | student | — | `{ tier, max_tier, window, attempts, accuracy, avg_score, max_score }`: the current tier plus stats over the rolling window within it. |
+| GET | `/status` | student | — | `{ tier, max_tier, window, attempts, accuracy, avg_score, avg_pct }`: the current tier plus stats over the rolling window within it. `avg_pct` is the average of each attempt's points ÷ its possible points (0–1), which is what tier movement compares. |
 | POST | `/attempt` | student | `{ target_32, guess_32, time_ms, class_id? }` (lengths in 1/32″) | `{ ok, correct, score, previous_tier, …status }`. Returns **409** with the current status if the target isn't valid for the student's current tier, or the guess isn't on one of the tier's marks (e.g. from a stale second tab). |
 
 ## `/api/sat` and `/api/sat-math`
