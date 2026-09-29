@@ -77,9 +77,11 @@ high-bonus targets doesn't move anyone.
 - **Move down** when they average below **30%** of possible points. A run of misses causes this,
   and so do answers that are consistently far slower than par (about 3.5× par or slower).
 
-A student's tier is the same across all their classes, like KenKen rank. The game page shows the
-current tier and how the last 20 answers are going. Hovering over that summary shows the
-move-up and move-down targets.
+A student's tier is the same across all their classes, like KenKen rank. Below the ruler, a
+**Tier Progress** bar (styled like the KenKen rank bar) lists the three move-up conditions with the
+student's current numbers, e.g. "Answers 13/20 · Correct 92% / 90% · Points 62% / 60%". Each one
+gets a check mark once it's met. The bar fills to whichever condition is furthest from being met,
+so it reaches 100% at the moment the student moves up. Hover over it to see the move-down rule.
 
 **Play Locally** (no sign-in) lets anyone pick a practice tier. Nothing is saved.
 
