@@ -25,6 +25,15 @@ Dates are `YYYY-MM-DD`. Timestamps in responses are epoch-ms.
 | POST | `/score` | student | `{ score, size, class_id? }` | `{ rank, avg }`. `class_id` validated against active enrollment; stored `NULL` if absent/invalid. |
 | GET | `/rank` | student | — | `{ rank, avg }` (rank interpolated from the student's all-time average). |
 
+## `/api/measurement`
+
+[Ruler Game](Ruler-Game). The server owns the student's tier and checks every answer.
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| GET | `/status` | student | — | `{ tier, max_tier, window, attempts, accuracy, avg_score, max_score }`: the current tier plus stats over the rolling window within it. |
+| POST | `/attempt` | student | `{ target_32, guess_32, time_ms, class_id? }` (lengths in 1/32″) | `{ ok, correct, score, previous_tier, …status }`. Returns **409** with the current status if the target isn't valid for the student's current tier, or the guess isn't on one of the tier's marks (e.g. from a stale second tab). |
+
 ## `/api/sat` and `/api/sat-math`
 
 Identical shapes; `sat` = English, `sat-math` = Math.
@@ -47,9 +56,9 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 | Method | Path | Auth | Query | Returns |
 |---|---|---|---|---|
 | GET | `/classes` | student | — | `{ classes: [{ class_id, name, assessment_type, required_activity, required_*_count, sat_english_domains, sat_math_domains }] }` — active enrollments only. |
-| GET | `/daily-progress` | student | `?class_id=<id>\|none` | `{ settings, today:{kenken,sat,sat_math}, remaining, assessment_type, class_id }`. Scoped to the class when given; `none` ⇒ `{settings:null}`; omitted ⇒ legacy first-class. |
+| GET | `/daily-progress` | student | `?class_id=<id>\|none` | `{ settings, today:{kenken,sat,sat_math,measurement}, remaining, assessment_type, class_id }`. Scoped to the class when given; `none` ⇒ `{settings:null}`; omitted ⇒ legacy first-class. |
 | GET | `/kenken-leaderboard` | student | — | top 10 average KenKen scores among enrolled students, `me` flag on the caller. |
-| GET | `/scores` | student | — | `{ kenken:[…], sat:[…], sat_math:[…] }` — all of the caller's rows. |
+| GET | `/scores` | student | — | `{ kenken:[…], sat:[…], sat_math:[…], measurement:[…], measurement_status }`: all of the caller's rows, plus their current Ruler Game status. |
 
 ## `/api/teacher`
 
@@ -72,8 +81,8 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 | PATCH | `/classes/:classId/students/:studentId` | `{ user_key?, enrolled_on?, exited_on? }` | link/unlink, set/clear dates (clearing `exited_on` also clears `exit_reason`). |
 | DELETE | `/classes/:classId/students/:studentId` | — | remove one roster row. |
 | DELETE | `/users/:userKey` | — | wipe an app account + all its KenKen/SAT history, unlink everywhere. Irreversible. |
-| GET | **`/grades`** | `?class_id=&start=&end=` | **the grade computation** — graded per day, then averaged. Returns `{ class_id, start, end, max_score, students:[{ student_id, student_name, grade, kenken_count, sat_count, sat_math_count, enrolled_on, exited_on, days_counted, days_excused, exempt?, unlinked? }] }` (`grade: null` + `exempt: true` when no day in the student's enrolled slice counted — e.g. no enrollment overlap, or every day excused; `kenken_count`/`sat_count`/`sat_math_count` are range totals across the counted days, informational only). See [Grading Algorithms](Grading-Algorithms). |
-| GET | `/data` | — | every user + every score row (with emails). Portal "All Data" tab. |
+| GET | **`/grades`** | `?class_id=&start=&end=` | **the grade computation** — graded per day, then averaged. Returns `{ class_id, start, end, max_score, students:[{ student_id, student_name, grade, kenken_count, sat_count, sat_math_count, measurement_count, enrolled_on, exited_on, days_counted, days_excused, exempt?, unlinked? }] }` (`grade: null` + `exempt: true` when no day in the student's enrolled slice counted — e.g. no enrollment overlap, or every day excused; `kenken_count`/`sat_count`/`sat_math_count` are range totals across the counted days, informational only). See [Grading Algorithms](Grading-Algorithms). |
+| GET | `/data` | — | every user + every score row (with emails), plus `measurement_progress` (each student's current Ruler Game tier). Portal "All Data" tab. |
 | GET | `/kenken-leaderboard` | — | top-10, no `me` flag. |
 | GET | `/reports` | `?subject=` | reported questions with reporter counts. |
 | DELETE | `/reports/:questionId` | `?subject=` | clear reports (keep question). |

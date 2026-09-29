@@ -27,11 +27,13 @@ guarded `ALTER TABLE` statements near the bottom, some followed by a one-time ba
 | **kenken_scores** | `user_key`, `score` REAL, `size`, **`class_id`** (nullable), `submitted_at` | one row per completed puzzle. `class_id` = the class the student attributed it to; `NULL` = "not for a class"/legacy. |
 | **sat_scores** | `user_key`, `correct` 0/1, `domain_idx` 0–3, `skill`, `difficulty`, `assessment` (`sat`/`psat-nmsqt`/`psat89`/`unknown`), **`class_id`**, `submitted_at` | one row per answered SAT-English question. |
 | **sat_math_scores** | same shape as `sat_scores` | one row per answered SAT-Math question. |
+| **measurement_scores** | `user_key`, **`class_id`**, `tier` 1–8, `target_32`, `guess_32` (lengths in 1/32″), `correct` 0/1, `time_ms`, `score`, `score_version`, `submitted_at` | one row per [Ruler Game](Ruler-Game) answer. `score` comes from `js/measurement-core.js`. At startup, rows with a `score_version` older than `CONFIG.SCORE_VERSION` are re-scored. |
+| **measurement_progress** | `user_key` PK, `tier`, `tier_started_at` | each student's current Ruler Game tier (global, not per class). The rolling window for tier movement only counts attempts at `tier` since `tier_started_at`. |
 | **question_reports** | `question_id`, `subject` (`math`/`english`), `user_key`, `reported_at`, `UNIQUE(question_id,user_key)` | 2+ distinct reporters ⇒ question suspended. |
 | **suppressed_questions** | `(question_id, subject)` PK, `suppressed_at` | teacher-driven permanent removal from the pool. |
 | **schema_migrations** | `name` PK, `applied_at` | marks one-time data migrations as done (`english-bank-rebuild-2026-09`, `math-image-choices-2026-09` — one per subject's report clear). Older migrations instead gate on an `ALTER TABLE` succeeding. |
 
-`class_id` on the three score tables was added by migration; a one-time backfill attributed existing
+`class_id` on the three original score tables was added by migration (`measurement_scores` has had it from the start); a one-time backfill attributed existing
 rows for students in exactly one class.
 
 `sat_scores.skill` is `''` on Standard English Conventions (`domain_idx` 3) rows recorded before the
@@ -46,7 +48,7 @@ the question, so those rows can't be split between the two real skills. They are
 
 | Table | Key columns | Notes |
 |---|---|---|
-| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (`kenken`/`sat`/`sat-math`/`both`/`sat-both`/`all`/`either` — the only values `VALID_ACTIVITIES` accepts), `required_kenken_count`, `required_sat_count`, `required_sat_math_count`, `how_cadence` (`daily`/`weekly`), `how_weekly_log` (0/1) | per-class daily-practice config, each `required_*_count` a **per-day** target (see [How Grading Works](How-Grading-Works)). The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). `how_*` drive the non-WBL [Habits of Work](Habits-of-Work) cadence. |
+| **classes** | `id`, `teacher_key`, `name`, `created_at`, `ps_section_id`, `assessment_type` (`sat`/`psat-nmsqt`/`psat89`), `sat_english_domains`, `sat_math_domains` (CSV of 0–3, or `NULL` = all), `required_activity` (a comma-separated list of activity keys: `kenken`, `sat-math`, `sat`, `measurement`, e.g. `kenken,measurement`. Legacy combo names `both`/`sat-both`/`kenken-math`/`all`/`either` are still read as-is. Parsing and validation live in `js/activities.js`.), `required_kenken_count`, `required_sat_count`, `required_sat_math_count`, `required_measurement_count`, `how_cadence` (`daily`/`weekly`), `how_weekly_log` (0/1) | per-class daily-practice config, each `required_*_count` a **per-day** target (see [How Grading Works](How-Grading-Works)). The `required_*` columns replaced the teacher-wide `assignment_settings` row (still present, unread). `how_*` drive the non-WBL [Habits of Work](Habits-of-Work) cadence. |
 | **class_students** | `id`, `class_id`, `student_id` (raw), `student_name`, `user_key` (link to `users`, nullable), `ps_dcid`, `enrolled_on`, `exited_on`, `exit_reason`, `UNIQUE(class_id, student_id)` | one roster row. `exited_on IS NULL` = active. Dates clamp which days of a grading window a student is graded on. |
 | **teacher_profile** | `teacher_key` PK, `name` | display name. |
 | **gradebook_settings** | `teacher_key` PK, `assignment_max_score`, `completion_score_pct`, `no_submission_score_pct`, `wbl_credential_max_score`, `wbl_holistic_max_score`, `wbl_transfer_max_score`, `mc_*` (legacy) | teacher-wide. WBL max-points fields default 50/20/10. |

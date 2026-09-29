@@ -22,6 +22,7 @@ app.use('/api/auth',     require('./routes/auth'));
 app.use('/api/kenken',   require('./routes/kenken'));
 app.use('/api/sat',      require('./routes/sat'));
 app.use('/api/sat-math', require('./routes/sat-math'));
+app.use('/api/measurement', require('./routes/measurement'));
 app.use('/api/teacher',  require('./routes/teacher'));
 app.use('/api/student',  require('./routes/student'));
 app.use('/api/questions',require('./routes/questions'));
@@ -32,7 +33,7 @@ app.get('*', /* SPA-ish fallback to index.html, or it/index.html on the it. host
 ```
 
 The repo root **is** the document root — every top-level folder (`KenKen/`, `SAT-Math/`,
-`SAT-Questions/`, `Skill-Maps/`, `student/`, `teacher/`, `it/`, `assets/`, `js/`) is served as-is.
+`SAT-Questions/`, `Measurement/`, `Skill-Maps/`, `student/`, `teacher/`, `it/`, `assets/`, `js/`) is served as-is.
 There is no bundler; `js/*.js` files are loaded directly by `<script>` tags.
 
 ## Subsystems
@@ -42,6 +43,7 @@ There is no bundler; `js/*.js` files are loaded directly by `<script>` tags.
 | KenKen | `KenKen/`, `js/kenken.js`, `js/submitscore.js` | `routes/kenken.js` | `kenken_scores` |
 | SAT English | `SAT-Questions/`, `js/SATmain.js`, `js/SATsubmit.js` | `routes/sat.js` | `sat_scores`; question bank JSON is static |
 | SAT Math | `SAT-Math/`, `js/SATmathmain.js`, `js/SATmathsubmit.js` | `routes/sat-math.js` | `sat_math_scores` |
+| Ruler Game | `Measurement/`, `js/measurement.js`, `js/measurement-core.js` (shared with the server) | `routes/measurement.js`, `measurement.js` | `measurement_scores`, `measurement_progress` |
 | Skill Maps | `Skill-Maps/`, generated `data.js` per course | — (static) | — (CSV in `Skill-Maps/data/`) |
 | Student dashboard | `student/` | `routes/student.js` | reads the above |
 | Teacher portal | `teacher/` | `routes/teacher.js`, `routes/wbl.js` | `classes`, `class_students`, `gradebook_settings`, WBL tables |

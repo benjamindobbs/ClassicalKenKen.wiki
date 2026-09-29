@@ -98,20 +98,21 @@ threshold = AVG(score) over ALL of the student's kenken_scores      # all-time, 
 k(date)   = COUNT kenken_scores    WHERE user_key AND that day AND score >= threshold AND class_id = :class_id
 s(date)   = COUNT sat_scores       WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
 m(date)   = COUNT sat_math_scores  WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
+r(date)   = COUNT measurement_scores WHERE user_key AND that day AND correct = 1      AND class_id = :class_id
 ```
 
 > **Note:** the `class_id = :class_id` clause means only submissions the student attributed to this
 > class count. A one-time migration backfilled `class_id` for students in exactly one class.
 
 ```
-ra = classes.required_activity
-kenken      → dayRequired = required_kenken_count              ; dayActual = k(date)
-sat         → dayRequired = required_sat_count                 ; dayActual = s(date)
-sat-math    → dayRequired = required_sat_math_count             ; dayActual = m(date)
-both        → dayRequired = req_kenken + req_sat               ; dayActual = k(date) + s(date)
-sat-both    → dayRequired = req_sat + req_sat_math              ; dayActual = s(date) + m(date)
-all         → dayRequired = req_kenken + req_sat + req_sat_math ; dayActual = k(date) + s(date) + m(date)
-either      → dayRequired = max(req_kenken, req_sat)            ; dayActual = max(k(date), s(date))
+ra  = classes.required_activity          # parsed by js/activities.js
+set = Activities.parse(ra)               # e.g. {kenken, measurement}; legacy names map to sets
+
+if ra is 'either' (or empty):
+    dayRequired = max(req_kenken, req_sat) ; dayActual = max(k(date), s(date))
+else:
+    dayRequired = Σ req_<a>   for a in set  # required_kenken/sat/sat_math/measurement_count
+    dayActual   = Σ <a>(date) for a in set  # k / s / m / r above
 
 if dayActual == 0:
     dayGrade = NOSUB
@@ -126,7 +127,7 @@ dayGrade = min(dayGrade, MAX)
 grade = min(MAX, round( mean(dayGrade for each date in countedDates) ))
 ```
 
-`kenken_count`/`sat_count`/`sat_math_count` in the response are informational sums across
+`kenken_count`/`sat_count`/`sat_math_count`/`measurement_count` in the response are informational sums across
 `countedDates` (display only — not part of the grade math).
 
 ### Absences
