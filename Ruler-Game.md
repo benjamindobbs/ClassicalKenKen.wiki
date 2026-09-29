@@ -41,8 +41,8 @@ An **incorrect answer scores 0**. A **correct answer** scores:
 
 **points = (tier base + fraction bonus) × speed**
 
-- **Tier base** reflects how hard the ruler is: 100 at Tier 1, plus 25 for each tier above that
-  (Tier 8 = 275).
+- **Tier base** reflects how hard the ruler is: 25 at Tier 1, plus 25 for each tier above that
+  (Tier 8 = 200).
 - **Fraction bonus** reflects how hard the target is:
 
   | Target | whole inch | 1/2 | 1/4 | 1/8 | 1/16 | 1/32 |
@@ -57,8 +57,8 @@ An **incorrect answer scores 0**. A **correct answer** scores:
   |---|---|---|---|---|---|---|---|---|
   | Par | 3s | 3.5s | 4s | 5s | 5.5s | 6.5s | 7s | 8s |
 
-For example, at Tier 8, 5 17/32″ answered in 8 seconds earns 325, and in 16 seconds earns 163.
-3″ in 8 seconds earns 275. The game shows each tier's par next to the tier number.
+For example, at Tier 8, 5 17/32″ answered in 8 seconds earns 250, and in 16 seconds earns 125.
+3″ in 8 seconds earns 200. The game shows each tier's par next to the tier number.
 
 These values can be tuned. If the formula changes, every past answer is re-scored with the new
 one, so charts and averages stay comparable.
