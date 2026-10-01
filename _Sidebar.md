@@ -7,6 +7,7 @@
 - [How Grading Works](How-Grading-Works)
 - [Habits of Work](Habits-of-Work)
 - [Ruler Game](Ruler-Game)
+- [Projections](Projections)
 - [Work-Based Learning Guide](Work-Based-Learning-Guide)
 - [Importing Micro-Credentials](Importing-Micro-Credentials)
 - [The DobbsCore Extension](The-DobbsCore-Extension)

@@ -75,6 +75,7 @@ all those day grades over the days that counted.
 | **SAT Math** | the answer was **correct**. |
 | **SAT English** | the answer was **correct**. |
 | **Ruler Game** | the answer was **correct**. |
+| **Projections** | the answer was **correct**. |
 
 If the class requires **more than one** activity, each day's `required`/`actual` are the
 **sums** across those activities for that day. In **"either" mode** (no activity

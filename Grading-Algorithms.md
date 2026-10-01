@@ -99,6 +99,7 @@ k(date)   = COUNT kenken_scores    WHERE user_key AND that day AND score >= thre
 s(date)   = COUNT sat_scores       WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
 m(date)   = COUNT sat_math_scores  WHERE user_key AND that day AND correct = 1        AND class_id = :class_id
 r(date)   = COUNT measurement_scores WHERE user_key AND that day AND correct = 1      AND class_id = :class_id
+p(date)   = COUNT projection_scores  WHERE user_key AND that day AND correct = 1      AND class_id = :class_id
 ```
 
 > **Note:** the `class_id = :class_id` clause means only submissions the student attributed to this
@@ -111,8 +112,8 @@ set = Activities.parse(ra)               # e.g. {kenken, measurement}; legacy na
 if ra is 'either' (or empty):
     dayRequired = max(req_kenken, req_sat) ; dayActual = max(k(date), s(date))
 else:
-    dayRequired = Σ req_<a>   for a in set  # required_kenken/sat/sat_math/measurement_count
-    dayActual   = Σ <a>(date) for a in set  # k / s / m / r above
+    dayRequired = Σ req_<a>   for a in set  # required_kenken/sat/sat_math/measurement/projection_count
+    dayActual   = Σ <a>(date) for a in set  # k / s / m / r / p above
 
 if dayActual == 0:
     dayGrade = NOSUB
@@ -127,7 +128,7 @@ dayGrade = min(dayGrade, MAX)
 grade = min(MAX, round( mean(dayGrade for each date in countedDates) ))
 ```
 
-`kenken_count`/`sat_count`/`sat_math_count`/`measurement_count` in the response are informational sums across
+`kenken_count`/`sat_count`/`sat_math_count`/`measurement_count`/`projection_count` in the response are informational sums across
 `countedDates` (display only — not part of the grade math).
 
 ### Absences

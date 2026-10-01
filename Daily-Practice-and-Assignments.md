@@ -15,6 +15,7 @@ Under **Assignment Requirements**, check the activities you require:
 - **SAT Math**
 - **SAT English**
 - **Ruler Game** (see [Ruler Game](Ruler-Game))
+- **Projections** (see [Projections](Projections))
 
 **Checking more than one means the student must do all of them** each day — the daily requirement is
 the sum. Checking KenKen (3/day) and SAT English (2/day) means a full day is 3 qualifying KenKen
@@ -33,6 +34,8 @@ Each checked activity gets a **"… / Day"** number — how many **qualifying** 
   (and feed the adaptive engine) but don't tick the counter.
 - **Ruler Game**: each **correct** answer counts once, however long it took. Wrong answers
   don't count toward the day, but they do affect the student's tier.
+- **Projections**: each **correct** answer (drawing or build) counts once, however long it took.
+  As with the Ruler Game, wrong answers don't count toward the day but do affect the tier.
 
 Click **Save Requirements** after changing anything here.
 

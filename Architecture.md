@@ -23,6 +23,7 @@ app.use('/api/kenken',   require('./routes/kenken'));
 app.use('/api/sat',      require('./routes/sat'));
 app.use('/api/sat-math', require('./routes/sat-math'));
 app.use('/api/measurement', require('./routes/measurement'));
+app.use('/api/projection', require('./routes/projection'));
 app.use('/api/teacher',  require('./routes/teacher'));
 app.use('/api/student',  require('./routes/student'));
 app.use('/api/questions',require('./routes/questions'));
@@ -33,7 +34,7 @@ app.get('*', /* SPA-ish fallback to index.html, or it/index.html on the it. host
 ```
 
 The repo root **is** the document root — every top-level folder (`KenKen/`, `SAT-Math/`,
-`SAT-Questions/`, `Measurement/`, `Skill-Maps/`, `student/`, `teacher/`, `it/`, `assets/`, `js/`) is served as-is.
+`SAT-Questions/`, `Measurement/`, `Projections/`, `Skill-Maps/`, `student/`, `teacher/`, `it/`, `assets/`, `js/`) is served as-is.
 There is no bundler; `js/*.js` files are loaded directly by `<script>` tags.
 
 ## Subsystems
@@ -44,12 +45,25 @@ There is no bundler; `js/*.js` files are loaded directly by `<script>` tags.
 | SAT English | `SAT-Questions/`, `js/SATmain.js`, `js/SATsubmit.js` | `routes/sat.js` | `sat_scores`; question bank JSON is static |
 | SAT Math | `SAT-Math/`, `js/SATmathmain.js`, `js/SATmathsubmit.js` | `routes/sat-math.js` | `sat_math_scores` |
 | Ruler Game | `Measurement/`, `js/measurement.js`, `js/measurement-core.js` (shared with the server) | `routes/measurement.js`, `measurement.js` | `measurement_scores`, `measurement_progress` |
+| Projections | `Projections/`, `js/projection.js`, `js/projection-core.js` (shared with the server) | `routes/projection.js`, `projection.js` | `projection_problems`, `projection_scores`, `projection_progress` |
 | Skill Maps | `Skill-Maps/`, generated `data.js` per course | — (static) | — (CSV in `Skill-Maps/data/`) |
 | Student dashboard | `student/` | `routes/student.js` | reads the above |
 | Teacher portal | `teacher/` | `routes/teacher.js`, `routes/wbl.js` | `classes`, `class_students`, `gradebook_settings`, WBL tables |
 | WBL | `teacher/` WBL tab, `student/` WBL section | `routes/wbl.js`, `wbl/logic.js` | `wbl_*` tables |
 | IT tool | `it/` (served on `it.` subdomain) | `routes/it.js` | `it_*` tables |
 | Grade / attendance sync | the DobbsCore Chrome extension | `routes/teacher.js` `GET /grades`, `routes/wbl.js` `/sync/*`, `/classes/:id/attendance/import` | writes PowerSchool assignments directly |
+
+### Shared pieces for tiered games
+
+The [Ruler Game](Ruler-Game) and [Projections](Projections) share:
+
+| File | What it does |
+|---|---|
+| `server/tieredGame.js` | `createTieredGame({ core, scoresTable, progressTable, rescore })`: current tier, rolling-window stats, moving up or down after each answer (including the optional streak rule), and re-scoring old rows when a game's `SCORE_VERSION` changes. The rules come from the game's `*-core.js`. |
+| `js/tierprogress.js` | the Tier Progress bar under each game. |
+| `js/howtoplay.js` | the collapsible How to play panel and its one-time "New" notes. |
+| `js/tiercharts.js` | Chart.js configs for the teacher portal and student My Progress charts. |
+
 
 ## Identity model
 

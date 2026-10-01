@@ -5,6 +5,7 @@ is a suite of learning tools built for a Career & Technical Education technology
 
 - **KenKen Puzzles** — adaptive number-logic puzzles that scale with each student's rank.
 - **SAT / PSAT Practice** — official College Board practice questions (Math and English), served adaptively.
+- **Ruler Game** and **Projections** — tiered skill builders for reading a ruler and for technical drawing (orthographic views and isometric builds).
 - **Skill Maps** — interactive visual maps of each CTE course's skills and career connections.
 - **Work-Based Learning (WBL)** — a full framework for assessing real student work in a school-based enterprise.
 - **Habits of Work** — a Do Now / Exit Slip behaviour-reflection flow for classes not in a WBL program.
@@ -25,6 +26,8 @@ Start here if you run classes and grade students. These pages avoid jargon.
 | [Managing Classes & Rosters](Managing-Classes-and-Rosters) | Creating classes, importing rosters from PowerSchool, linking students, mid-year roster changes. |
 | [Daily Practice & Assignments](Daily-Practice-and-Assignments) | Choosing which activities students must do each day, how many, which SAT domains, and per-class assignments for students in more than one class. |
 | [How Grading Works](How-Grading-Works) | **Read this carefully.** Exactly how a daily-practice grade is computed — completion scores, no-submission scores, absences, enrollment dates, and days a section didn't meet. Worked examples. |
+| [Ruler Game](Ruler-Game) | The measurement practice game: tiers, scoring, moving between tiers, and its charts. |
+| [Projections](Projections) | The technical-drawing game: drawing views from an isometric, building from views, tiers, scoring, and its charts. |
 | [Habits of Work](Habits-of-Work) | The Do Now / Exit Slip behaviour-reflection flow for non-WBL classes — the Gravitas / Dignitas / Pietas framework, daily vs. weekly cadence, rating exit slips, and the PowerSchool sync. |
 | [Work-Based Learning Guide](Work-Based-Learning-Guide) | Setting up a WBL program, linking classes, phases, work events, quality checks, the daily Do Now / Exit Slip, and credentials. |
 | [Importing Micro-Credentials](Importing-Micro-Credentials) | The credential/skill CSV format and how to load it. |

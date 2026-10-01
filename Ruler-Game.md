@@ -12,6 +12,9 @@ the nearest visible mark. Clicking records the answer.
 On a touchscreen, students drag along the ruler and lift their finger to answer. Keyboard users can
 move with the arrow keys (one mark at a time) or Page Up/Down (one inch), then press Enter.
 
+A **How to play** panel below the game explains the controls, scoring and tiers. It starts open;
+if a student collapses it, it stays collapsed on that device.
+
 ---
 
 ## Tiers
