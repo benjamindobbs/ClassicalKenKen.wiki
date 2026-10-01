@@ -50,8 +50,8 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 
 | Method | Path | Auth | Body / Query | Returns |
 |---|---|---|---|---|
-| POST | `/score` | student | `{ correct, domainIdx, skill?, difficulty, assessment?, class_id? }` | `{ ok: true }`. Logs one attempt. |
-| GET | `/next` | student | `?class_id=` | `{ domainIdx, skill, difficulty }`. Uses that class's allowed domains; no `class_id` ⇒ all four. History is global per student. |
+| POST | `/score` | student | `{ correct, domainIdx, skill?, difficulty, assessment?, class_id? }` | `{ ok: true }`. Logs one attempt. If it arrives less than 10 s after `/next` served the question, nothing is stored and the reply is `{ ok: true, flagged: true, min_ms: 10000 }` (`server/satPace.js`). Each serve stamp is judged once, and a submit with no stamp is stored normally. |
+| GET | `/next` | student | `?class_id=` | `{ domainIdx, skill, difficulty }`. Uses that class's allowed domains; no `class_id` ⇒ all four. History is global per student. Stamps `sat_serves` for the too-fast check on `/score`. |
 | GET | `/session` | student | `?since=<ms>&class_id=` | Today's (or since-`ms`) attempts grouped `domain → skill → difficulty → {total, correct}`. |
 | POST | `/report` | student | `{ questionId }` | `{ ok, reportCount }`. 2+ distinct reporters ⇒ suspended. |
 
@@ -66,7 +66,7 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 | Method | Path | Auth | Query | Returns |
 |---|---|---|---|---|
 | GET | `/classes` | student | — | `{ classes: [{ class_id, name, assessment_type, required_activity, required_*_count, sat_english_domains, sat_math_domains }] }` — active enrollments only. |
-| GET | `/daily-progress` | student | `?class_id=<id>\|none` | `{ settings, today:{kenken,sat,sat_math,measurement,projection}, remaining, assessment_type, class_id }`. Scoped to the class when given; `none` ⇒ `{settings:null}`; omitted ⇒ legacy first-class. |
+| GET | `/daily-progress` | student | `?class_id=<id>|none` | `{ settings, today:{kenken,sat,sat_math,measurement,projection}, remaining, accuracy, assessment_type, class_id }`. `today` counts correct answers (qualifying games for KenKen). `accuracy` is `null` unless the class is in SAT accuracy mode; then it holds `{ sat?, sat_math? }`, each `{ attempts, correct, window, recent_correct, met, fraction }` (`server/satAccuracy.js`), and `remaining` for those keys is 0 once `met`. Scoped\|none` | `{ settings, today:{kenken,sat,sat_math,measurement,projection}, remaining, assessment_type, class_id }`. Scoped to the class when given; `none` ⇒ `{settings:null}`; omitted ⇒ legacy first-class. |
 | GET | `/kenken-leaderboard` | student | — | top 10 average KenKen scores among enrolled students, `me` flag on the caller. |
 | GET | `/scores` | student | — | `{ kenken:[…], sat:[…], sat_math:[…], measurement:[…], measurement_status, projection:[…], projection_status }`: all of the caller's rows, plus their current Ruler Game and Projections status. |
 
@@ -84,7 +84,7 @@ Identical shapes; `sat` = English, `sat-math` = Math.
 | POST | `/classes/import-roster` | `{ name, ps_section_id, students:[{student_id, student_name, ps_dcid?}] }` | create class + roster in one shot (extension). |
 | POST | `/classes/:id/sync-roster` | `{ students:[{student_id, student_name, ps_dcid?, entry_date?}] }` | non-destructive reconcile → `{ added, reactivated, withdrawn, unchanged }`. |
 | GET | `/classes/:id` | — | class + roster. |
-| PATCH | `/classes/:id` | `{ name?, assessment_type?, sat_english_domains?, sat_math_domains?, required_activity?, required_*_count? }` | domains: array or CSV of 0–3; a full set or empty ⇒ stored `NULL` (all). |
+| PATCH | `/classes/:id` | `{ name?, assessment_type?, sat_english_domains?, sat_math_domains?, required_activity?, required_*_count?, sat_requirement_mode?, sat_accuracy_pct?, sat_accuracy_window? }` | domains: array or CSV of 0–3; a full set or empty ⇒ stored `NULL` (all). Counts and `sat_accuracy_window` are clamped to ≥ 1. `sat_requirement_mode` must be `correct` or `accuracy`, and `sat_accuracy_pct` must be 1–100, or the request gets a 400. |
 | DELETE | `/classes/:id` | — | delete class + roster rows. |
 | POST | `/classes/:id/auto-link` | — | link roster rows where `student_id` matches a `users.user_key` → `{ linked }`. |
 | POST | `/classes/:id/students` | `{ students:[{student_id, student_name}] }` | bulk add. |

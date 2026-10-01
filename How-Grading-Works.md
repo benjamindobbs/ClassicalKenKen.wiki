@@ -72,8 +72,8 @@ all those day grades over the days that counted.
 | Required activity | A submission counts when… |
 |---|---|
 | **KenKen** | its score is **≥ the student's all-time average KenKen score**. (The bar is the student's own global average; the count is limited to this class.) |
-| **SAT Math** | the answer was **correct**. |
-| **SAT English** | the answer was **correct**. |
+| **SAT Math** | the answer was **correct** (default mode; see [SAT accuracy mode](#sat-accuracy-mode) below). |
+| **SAT English** | the answer was **correct** (default mode; see [SAT accuracy mode](#sat-accuracy-mode) below). |
 | **Ruler Game** | the answer was **correct**. |
 | **Projections** | the answer was **correct**. |
 
@@ -81,6 +81,31 @@ If the class requires **more than one** activity, each day's `required`/`actual`
 **sums** across those activities for that day. In **"either" mode** (no activity
 checked), each day's `required`/`actual` are the **larger** of that day's KenKen and SAT
 English figures — doing one well is enough for that day.
+
+### SAT accuracy mode
+
+When the class's **SAT Requirement** is set to **Number correct + accuracy** (see
+[Daily Practice & Assignments](Daily-Practice-and-Assignments#sat-accuracy-mode)), the SAT
+Math and SAT English `required` is still the **Correct / Day** count (call it `C`), but
+`actual` works differently:
+
+- A day where the student reached `C` correct with at least the **Minimum Accuracy** over
+  their last **N** answers counts as `actual = C`, which is full credit for that activity.
+- Otherwise `actual` is partial: `C × (share of C reached) × (recent accuracy ÷ required
+  accuracy)`, taken at the student's best moment of the day, with each share capped at 1.
+  For example, with 3 correct at 50% over the last 3:
+  - 2 answers, both right: `3 × (2/3) × 1` = **2 of 3**.
+  - Rapid guessing until 3 are right, with the third right answer after two wrong ones:
+    `3 × 1 × (33% ÷ 50%)` = **2 of 3**.
+  - 1 answer, right: `3 × (1/3) × 1` = **1 of 3**.
+- A day with answers but none right counts as `actual = 0`, the same as in the default mode.
+
+These figures then go through the same day-grade formula above. The Completion Score floor
+still applies to partial days.
+
+Answers submitted less than 10 seconds after the question appeared are never saved (see
+[Answering too fast](Daily-Practice-and-Assignments#answering-too-fast-sat)), so they don't
+count in either mode.
 
 ---
 

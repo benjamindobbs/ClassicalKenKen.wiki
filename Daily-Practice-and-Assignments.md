@@ -30,14 +30,54 @@ Each checked activity gets a **"… / Day"** number — how many **qualifying** 
 
 - **KenKen** — a game counts only if its score is **at or above the student's all-time average
   score**. This keeps "completion" honest: a strong student can't coast on trivially easy puzzles.
-- **SAT Math / SAT English** — only **correct** answers count. Wrong answers still train the student
-  (and feed the adaptive engine) but don't tick the counter.
+- **SAT Math / SAT English**: only **correct** answers count. Wrong answers still train the student
+  (and feed the adaptive engine) but don't tick the counter. This is the default **Number correct**
+  mode. See [SAT accuracy mode](#sat-accuracy-mode) for the alternative.
 - **Ruler Game**: each **correct** answer counts once, however long it took. Wrong answers
   don't count toward the day, but they do affect the student's tier.
 - **Projections**: each **correct** answer (drawing or build) counts once, however long it took.
   As with the Ruler Game, wrong answers don't count toward the day but do affect the tier.
 
 Click **Save Requirements** after changing anything here.
+
+## SAT accuracy mode
+
+Counting correct answers has a weakness: a student can guess until enough answers happen to be
+right. To guard against that, switch **SAT Requirement** (shown whenever SAT Math or SAT English
+is checked) from **Number correct** to **Number correct + accuracy**. The **Correct / Day**
+counts stay as they are, and two more settings appear:
+
+- **SAT Minimum Accuracy (%)**: how much of the student's recent work must be right (default 50%).
+- **Accuracy Over Last N Answers**: how many recent answers that's measured over (default 3).
+
+The day is complete when the student reaches their correct count **and**, at that moment, at
+least that percentage of their last N answers are right. For example, with 3 correct per day at
+50% over the last 3, the student's third correct answer has to come with at least 2 of their
+last 3 answers right.
+
+- **A bad start can be recovered.** Only the last N answers matter, so a few careful answers
+  bring the accuracy back up.
+- **Extra practice is never penalised.** Once the day is met it stays met, even if later
+  answers are wrong.
+- **Short requirements still work.** Before a student has N answers, accuracy is measured over
+  the answers they have. A student who gets their first question right on a 1-correct day is done.
+
+The progress pill shows the count and the current accuracy, e.g. `2 / 3 · 33% (need 50%)`.
+The settings cover both SAT Math and SAT English for the class. Switching back to **Number
+correct** restores the original behaviour. For how partial days are graded in this mode, see
+[How Grading Works](How-Grading-Works#sat-accuracy-mode).
+
+## Answering too fast (SAT)
+
+This applies to every SAT Math and SAT English question, in every class and in either mode. If
+a student submits an answer **less than 10 seconds** after the question appeared, the answer is
+**thrown away**. It isn't saved anywhere, doesn't count toward the day, and doesn't affect the
+student's adaptive difficulty or charts. The student then sees:
+
+1. a yellow clock pop-up and a "Too fast — this answer wasn't counted" card. The correct answer
+   isn't revealed.
+2. on the next question, a **15-second countdown** above the question, with the answer choices
+   greyed out until it reaches zero. Reloading the page doesn't skip the countdown.
 
 ---
 

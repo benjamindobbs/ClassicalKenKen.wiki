@@ -105,6 +105,30 @@ p(date)   = COUNT projection_scores  WHERE user_key AND that day AND correct = 1
 > **Note:** the `class_id = :class_id` clause means only submissions the student attributed to this
 > class count. A one-time migration backfilled `class_id` for students in exactly one class.
 
+**SAT accuracy mode** (`classes.sat_requirement_mode = 'accuracy'`): for `sat` / `sat-math`,
+`req_<a>` is still the correct count (`C`), but `s(date)` / `m(date)` are replaced by
+`C × accuracyProgress(answers, C, sat_accuracy_window, sat_accuracy_pct).fraction`, where
+`answers` is that day's full 0/1 sequence for the class, ordered by `submitted_at, id`.
+`accuracyProgress` (`server/satAccuracy.js`, shared with `/daily-progress`) walks the day
+answer by answer:
+
+```
+W, target = sat_accuracy_window, sat_accuracy_pct / 100
+for each answer i:
+    correct_i = right answers so far
+    acc_i     = right answers among the last min(i+1, W) / min(i+1, W)
+    met      |= correct_i >= C and acc_i >= target
+    fraction  = max(fraction, min(1, correct_i / C) * min(1, acc_i / target))
+fraction = met ? 1 : min(fraction, 0.999)                 # 0 if no answers
+```
+
+An unmet day always takes the partial branch below. The `*_count` totals in the response
+stay correct-answer counts in either mode.
+
+SAT answers submitted less than `MIN_ANSWER_MS` (10 s) after `/next` served the question
+are discarded by `/score` before they're written (`server/satPace.js`, `sat_serves`), so
+they never reach any of the queries above.
+
 ```
 ra  = classes.required_activity          # parsed by js/activities.js
 set = Activities.parse(ra)               # e.g. {kenken, measurement}; legacy names map to sets
