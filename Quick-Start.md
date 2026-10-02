@@ -186,6 +186,8 @@ Check the box for each activity you require:
 - **KenKen** — the logic puzzles.
 - **SAT Math** — adaptive SAT/PSAT math questions.
 - **SAT English** — adaptive SAT/PSAT reading & writing questions.
+- **Ruler Game** — tiered practice reading a ruler (see [Ruler Game](Ruler-Game)).
+- **Projections** — tiered technical-drawing practice (see [Projections](Projections)).
 
 If you check **more than one**, students must do **all** of them each day. If you check **nothing**,
 the class falls into "either" mode: doing **either KenKen or SAT English** satisfies the day.
@@ -198,6 +200,12 @@ as a full day:
 - **KenKen** — a game only counts if its score is at or above the student's own running average, so
   "completing" means real effort, not clicking through easy puzzles.
 - **SAT Math / SAT English** — only **correct** answers count.
+- **Ruler Game / Projections** — each **correct** answer counts.
+
+If SAT Math or SAT English is checked, a **SAT Requirement** setting also appears. Leave it on
+**Number correct**, or switch it to **Number correct + accuracy** so students can't guess their way
+to the count: they must also get a minimum share of their last few answers right. Details:
+[SAT accuracy mode](Daily-Practice-and-Assignments#sat-accuracy-mode).
 
 Click **Save Requirements.**
 
@@ -225,8 +233,11 @@ classes. Three numbers:
 | Setting | What it means |
 |---|---|
 | **Assignment Max Score** | The point value of a full-credit daily-practice assignment (e.g. `100`, or `10`). |
-| **Completion Score** | The **percent** of the max a student gets once they've met the requirement for **every** day in the assignment window. This is the floor for a student who did the work — set it to `100` for "meeting the requirement is full credit." |
-| **No Submission Score** | The **percent** of the max a student gets when they did **nothing** in the window (and the floor for a student who is unlinked, or who did some but not enough work). Often `0`, or something like `50` if you don't want zeros. |
+| **Completion Score** | The **floor**, as a percent of the max, for a day where the student did **some but not all** of that day's requirement. A day where they met the requirement is always full credit. |
+| **No Submission Score** | The **percent** of the max for a day where the student submitted **nothing** (and for a student who isn't linked to an account). Often `0`, or something like `50` if you don't want zeros. |
+
+Each day in the assignment window is graded on its own, and the student's grade is the average of
+those days.
 
 Click **Save Settings.**
 
