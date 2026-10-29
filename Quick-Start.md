@@ -271,3 +271,4 @@ Full walkthrough, including re-scoring an assignment that already exists and pul
 - **[Daily Practice & Assignments](Daily-Practice-and-Assignments)** — students in multiple classes,
   domain restrictions, how "either" mode behaves.
 - **[Work-Based Learning Guide](Work-Based-Learning-Guide)** — if your program assesses real shop/job work.
+- **[CGL Program Setup](CGL-Program-Setup)** — setting up and running the Graphics & Printing (Classical Graphics Lab) program.

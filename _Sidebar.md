@@ -10,6 +10,7 @@
 - [Projections](Projections)
 - [Work-Based Learning Guide](Work-Based-Learning-Guide)
 - [Importing Micro-Credentials](Importing-Micro-Credentials)
+- [CGL Program Setup](CGL-Program-Setup)
 - [The DobbsCore Extension](The-DobbsCore-Extension)
 
 **Technical**
