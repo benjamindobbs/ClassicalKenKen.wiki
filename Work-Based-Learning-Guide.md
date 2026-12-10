@@ -188,7 +188,7 @@ buttons:
 |---|---|---|
 | **Sync Skills (Formative)** | one assignment per (credential, skill) pair | `100` if satisfied; `0` / blank / excluded per the pair's **sync state** |
 | **Sync Credentials (Summative)** | one assignment per credential | `100` if earned; `0` / blank / excluded per state; a credential earned elsewhere is left blank |
-| **Sync Selected Work Events** | one assignment per completed job you tick | Holistic tier % × max points, **blended 80/20 with attendance** when pulled; only Holistic-Call participants are on the assignment |
+| **Sync Selected Work Events** | one assignment per work event you tick: closed jobs, plus practicals and library projects as soon as anyone has a Holistic Call (open or not) | Holistic tier % × max points, **blended 80/20 with attendance** when pulled (for a practical/project, attendance runs to that student's sign-off); only Holistic-Call participants are on the assignment |
 | **Sync Habits of Work** | one assignment per soft skill (all 5), **not counted in final grade** | dispositional = marking-period rating average; transfer = verified-claim sum, **gated on Phase 2** |
 
 ### Credential / Skill Sync State

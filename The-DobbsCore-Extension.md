@@ -134,8 +134,11 @@ walkthrough. In short:
 
 - **Sync Skills (Formative)** — one completion assignment per (credential, skill) pair.
 - **Sync Credentials (Summative)** — one assignment per credential.
-- **Sync Selected Work Events** — one assignment per completed job you check off; scoped to just the
-  participants who have a Holistic Call for it.
+- **Sync Selected Work Events** — one assignment per work event you check off; scoped to just the
+  participants who have a Holistic Call for it. Jobs appear once closed. Practicals and library
+  projects appear as soon as any student in the class has a Holistic Call, even while the event is
+  still open; they're marked **· open** and stay ticked, so each re-sync adds newly signed-off
+  students. Business modules don't sync.
 - **Sync Habits of Work** — all five soft skills, one assignment each, created **not counted in the
   traditional final grade**.
 
